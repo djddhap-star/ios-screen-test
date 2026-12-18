@@ -1385,6 +1385,11 @@
   //   안드로이드 콜다오 SyncPayload v1 과 같은 하루치 JSON 모양:
   //   { v:1, date, day:{...}, adjust:{...}, pays:[{i,t,a,k,m,c,n,l,p}], missions:[...], revenue:[...] }
   //   - 이 웹앱은 pays(정산 줄) 추가/삭제와 day.m(운행 시간, ms) 갱신만 하고 나머지 필드는 그대로 보존합니다.
+  //   - 합계는 안드로이드 LedgerBook 과 같은 공식으로 냅니다:
+  //       그날/그달 총액 = pays + missions(🎁 미션·프로모션) + revenue(+ 수익 추가/배달료)
+  //       건수 = pays 기준(자동·기본 1건, 직접 입력은 그 줄의 건수) + (안드와 같은 자리의) adjust.a
+  //     missions·revenue 는 플랫폼이 없는 돈이라 '전체' 보기에서만 더합니다. (LedgerBook.day v1.53)
+  //     adjust 는 금액이 아니라 건수 보정치({a,r,c,cr,cx})입니다.
   // ============================================================================
 
   var localEntries = [];     // 이 기기에만 저장된 기록 (비로그인/오프라인)
@@ -1479,16 +1484,19 @@
   }
 
   // ---- 안드로이드 PayEntry <-> 웹 장부 항목 ----
+  //  SyncPayload.parsePays 와 같은 규칙: 모르는 k 는 AUTO, count 1~20, accepts 0~80
   function entryFromPay(date, p, idx, origin) {
+    var kind = String(p.k || 'AUTO');
+    if (kind !== 'AUTO' && kind !== 'DEFAULT' && kind !== 'MANUAL') kind = 'AUTO';
     return {
       id: String(p.i || (date + '-p' + idx)),
       date: date,
       at: Number(p.t) || 0,
       amount: Math.max(0, Number(p.a) || 0),
-      kind: String(p.k || 'AUTO'),
+      kind: kind,
       memo: String(p.m || ''),
       count: Math.max(1, Math.min(20, Number(p.c) || 1)),
-      accepts: Number(p.n) || 0,
+      accepts: Math.max(0, Math.min(80, Number(p.n) || 0)),
       linkAt: Number(p.l) || 0,
       platform: normalizePlatform(p.p),
       origin: origin
@@ -1508,9 +1516,65 @@
     if (e.platform !== 'BAEMIN') pay.p = e.platform;
     return pay;
   }
+  // 그 줄이 세는 배달 건수 — 안드로이드 SettlementRepository.ledgerDeliveryCount 와 같음
+  //  - AUTO·DEFAULT: 1건 / MANUAL: 그 줄의 count
+  //  - missions·revenue: 배달 건수와 무관한 돈이라 0건 (BookRow.accepts = 0)
   function deliveryCountOf(e) {
+    if (e.kind === 'MISSION' || e.kind === 'REVENUE') return 0;
     if (e.kind === 'AUTO' || e.kind === 'DEFAULT') return 1;
     return Math.max(1, Number(e.count) || 1);
+  }
+
+  // 하루치 json 전체(pays + missions + revenue) → 장부 줄 목록 (안드로이드 LedgerBook.day 와 같은 모양)
+  //  - missions: {i,t,n,a} 🎁 미션·프로모션 / revenue: {i,t,a,m} `+ 수익 추가`(배달료)
+  //  - 둘 다 플랫폼이 없는 돈이라 '전체' 보기에서만 보이고 더해집니다.
+  function cloudDayRows(date, json) {
+    var out = [];
+    if (!json || typeof json !== 'object') return out;
+    var pays = Array.isArray(json.pays) ? json.pays : [];
+    pays.forEach(function (p, idx) {
+      if (!p || typeof p !== 'object') return;
+      var amount = Number(p.a) || 0;
+      var kind = String(p.k || 'AUTO');
+      if (kind !== 'AUTO' && kind !== 'DEFAULT' && kind !== 'MANUAL') kind = 'AUTO';
+      // SyncPayload.parsePays: 음수 금액과 MANUAL 이 아닌 0원 줄은 버림
+      if (amount < 0 || (amount === 0 && kind !== 'MANUAL')) return;
+      out.push(entryFromPay(date, p, idx, 'cloud'));
+    });
+    var missions = Array.isArray(json.missions) ? json.missions : [];
+    missions.forEach(function (m, idx) {
+      if (!m || typeof m !== 'object') return;
+      var amount = Math.round(Number(m.a) || 0);
+      if (amount <= 0) return;                             // SyncPayload.parseMissions
+      out.push({
+        id: String(m.i || (date + '-m' + idx)), date: date, at: Number(m.t) || 0,
+        amount: amount, kind: 'MISSION', name: String(m.n || '').slice(0, 40), memo: '',
+        count: 1, accepts: 0, linkAt: 0, platform: '', origin: 'cloud'
+      });
+    });
+    var revenues = Array.isArray(json.revenue) ? json.revenue : [];
+    revenues.forEach(function (r, idx) {
+      if (!r || typeof r !== 'object') return;
+      var amount = Math.round(Number(r.a) || 0);
+      if (amount <= 0) return;                             // SyncPayload.parseRevenues
+      out.push({
+        id: String(r.i || (date + '-r' + idx)), date: date, at: Number(r.t) || 0,
+        amount: amount, kind: 'REVENUE', name: '', memo: String(r.m || '').slice(0, 40),
+        count: 1, accepts: 0, linkAt: 0, platform: '', origin: 'cloud'
+      });
+    });
+    return out;
+  }
+
+  // 하루치 json.adjust — 금액이 아니라 수락/거절/취소 '건수' 보정치입니다. ({a,r,c,cr,cx})
+  //  안드로이드는 메인·지도 '완료 건수'와 배달장부 월 카드 '완료 N건'(전체 보기)에만 adjust.a 를 더합니다.
+  function cloudAdjustForDate(date) {
+    var zero = { accept: 0, reject: 0, cancel: 0 };
+    if (!cloud.signedIn) return zero;
+    var d = cloud.days && cloud.days[date];
+    var a = d && d.json && d.json.adjust;
+    if (!a || typeof a !== 'object') return zero;
+    return { accept: Number(a.a) || 0, reject: Number(a.r) || 0, cancel: Number(a.c) || 0 };
   }
 
   function cloudEntries() {
@@ -1518,11 +1582,7 @@
     if (!cloud.signedIn) return out;
     Object.keys(cloud.days).forEach(function (date) {
       var d = cloud.days[date];
-      var pays = d && d.json && Array.isArray(d.json.pays) ? d.json.pays : [];
-      pays.forEach(function (p, idx) {
-        if (!p || typeof p !== 'object') return;
-        out.push(entryFromPay(date, p, idx, 'cloud'));
-      });
+      cloudDayRows(date, d && d.json).forEach(function (e) { out.push(e); });
     });
     return out;
   }
@@ -1541,10 +1601,16 @@
     return list;
   }
 
+  // 오늘/전체 요약 — 안드로이드 콜다오의 같은 자리 공식을 그대로 씁니다.
+  //  - todayCount   : 장부 기준 건수(pays) + adjust.accept  (MainActivity 완료 = stats.summary().accept)
+  //  - todaySettlement: 오늘 정산 (배달료 + 미션) = pays + missions — MainActivity `오늘 정산`
+  //  - todayAmount  : 오늘 총수익 = pays + missions + revenue — LedgerBook.total (장부 `오늘 수익`·지도 `총 수익`)
+  //  - todayP·p     : 플랫폼별 pays 만 (미션·수익 추가는 플랫폼이 없는 돈이라 빠짐, LedgerBook.day v1.53)
+  //                   배민 수락 건수에는 옛 +1 보정 adjust.accept 를 더합니다. (PlatformRates.of)
   function summary() {
     var today = dateKey();
     var s = {
-      todayCount: 0, todayAmount: 0, allCount: 0, allAmount: 0,
+      todayCount: 0, todayAmount: 0, todaySettlement: 0, allCount: 0, allAmount: 0,
       p: {
         BAEMIN: { count: 0, amount: 0 },
         COUPANG: { count: 0, amount: 0 },
@@ -1559,14 +1625,23 @@
     allEntries().forEach(function (e) {
       var c = deliveryCountOf(e);
       var a = Math.max(0, Number(e.amount) || 0);
+      var extra = (e.kind === 'MISSION' || e.kind === 'REVENUE');
       s.allCount += c; s.allAmount += a;
-      var pk = normalizePlatform(e.platform);
-      s.p[pk].count += c; s.p[pk].amount += a;
+      if (!extra) {
+        var pk = normalizePlatform(e.platform);
+        s.p[pk].count += c; s.p[pk].amount += a;
+        if (e.date === today) { s.todayP[pk].count += c; s.todayP[pk].amount += a; }
+      }
       if (e.date === today) {
         s.todayCount += c; s.todayAmount += a;
-        s.todayP[pk].count += c; s.todayP[pk].amount += a;
+        if (e.kind !== 'REVENUE') s.todaySettlement += a;   // 배달료 + 미션 (수익 추가 제외)
       }
     });
+    var adjToday = cloudAdjustForDate(today).accept;
+    if (adjToday) {
+      s.todayCount = Math.max(0, s.todayCount + adjToday);
+      s.todayP.BAEMIN.count = Math.max(0, s.todayP.BAEMIN.count + adjToday);
+    }
     return s;
   }
 
@@ -1987,7 +2062,11 @@
   function ledgerEntriesFiltered() {
     var list = allEntries();
     if (ledgerPlatform === 'ALL') return list;
-    return list.filter(function (e) { return normalizePlatform(e.platform) === ledgerPlatform; });
+    // 미션·직접 적은 수익은 플랫폼이 없는 돈이라 '전체' 보기에서만 (LedgerBook.day v1.53)
+    return list.filter(function (e) {
+      if (e.kind === 'MISSION' || e.kind === 'REVENUE') return false;
+      return normalizePlatform(e.platform) === ledgerPlatform;
+    });
   }
   // 날짜별 정산 건수·금액·기록 모음 (지금 고른 플랫폼 장부 기준)
   function ledgerByDate() {
@@ -2120,11 +2199,21 @@
       monthAmount += byDate[date].amount;
       monthCount += byDate[date].count;
     });
+    // Android LedgerActivity.monthAcceptCount: 월 카드 `완료 N건` 은 전체 보기에서만
+    // 장부 건수 + adjust.accept 보정까지 더합니다. (플랫폼 보기·달력 셀·날짜 카드는 장부 건수만)
+    if (ledgerPlatform === 'ALL' && cloud.signedIn) {
+      var adjMonth = 0;
+      Object.keys(cloud.days || {}).forEach(function (date) {
+        if (date.indexOf(monthPrefix) !== 0) return;
+        adjMonth += cloudAdjustForDate(date).accept;
+      });
+      if (adjMonth) monthCount = Math.max(0, monthCount + adjMonth);
+    }
     var pSuffix = ledgerPlatform === 'ALL' ? '' : ' · ' + platformLabel(ledgerPlatform) + ' 장부';
 
-    // 홈 탭의 오늘 수익 (항상 오늘 기준, 전체 기록)
+    // 홈 탭의 오늘 정산 — Android 메인 화면 `오늘 정산 (배달료 + 미션)` = BookDay.settlementIncome
     $('todayCount').textContent = String(s.todayCount);
-    $('todayAmount').textContent = fmtWon(s.todayAmount);
+    $('todayAmount').textContent = fmtWon(s.todaySettlement);
     updateGpsSummary();
     updateHeroRideLine();
 
@@ -2133,7 +2222,7 @@
     $('monthRevenue').textContent = fmtWon(monthAmount);
     $('monthSub').textContent = '완료 ' + monthCount + '건 · 누적 운행 ' + fmtRideDuration(monthRide);
     $('monthHourly').textContent = fmtHourly(monthAmount, monthRide);
-    $('monthPer').textContent = monthCount > 0 ? fmtWon(Math.round(monthAmount / monthCount)) : '-';
+    $('monthPer').textContent = (monthCount > 0 && monthAmount > 0) ? fmtWon(Math.round(monthAmount / monthCount)) : '-';
     var gl = $('monthGoalLine'), pl = $('monthPaceLine');
     if (monthlyGoal > 0) {
       gl.textContent = '🎯 목표 ' + fmtWon(monthlyGoal);
@@ -2162,7 +2251,7 @@
     $('ledgerTodayAmount').textContent = fmtWon(selDay.amount);
     var selRide = rideMsForDate(sel);
     $('dayHourly').textContent = fmtHourly(selDay.amount, selRide);
-    $('dayPer').textContent = selDay.count > 0 ? fmtWon(Math.round(selDay.amount / selDay.count)) : '-';
+    $('dayPer').textContent = (selDay.count > 0 && selDay.amount > 0) ? fmtWon(Math.round(selDay.amount / selDay.count)) : '-';
     $('dayRide').textContent = selRide >= 60000 ? fmtRideDuration(selRide) : '-';
 
     var mtl = $('manualDateLabel');
@@ -2203,6 +2292,8 @@
   }
 
   function renderLedgerRow(e) {
+    var isMission = e.kind === 'MISSION';
+    var isRevenue = e.kind === 'REVENUE';
     var row = document.createElement('div');
     row.className = 'ledger-item';
     var main = document.createElement('div');
@@ -2210,14 +2301,25 @@
     var top = document.createElement('div');
     top.className = 'l-top';
 
-    var pbadge = document.createElement('span');
-    pbadge.className = 'badge ' + (e.platform === 'COUPANG' ? 'ok' : (e.platform === 'ETC' ? 'gray' : 'blue'));
-    pbadge.textContent = platformLabel(e.platform);
-    top.appendChild(pbadge);
+    // 미션·수익 추가 줄은 플랫폼이 없는 돈이라 플랫폼 배지를 붙이지 않습니다. (안드로이드와 같음)
+    if (!isMission && !isRevenue) {
+      var pbadge = document.createElement('span');
+      pbadge.className = 'badge ' + (e.platform === 'COUPANG' ? 'ok' : (e.platform === 'ETC' ? 'gray' : 'blue'));
+      pbadge.textContent = platformLabel(e.platform);
+      top.appendChild(pbadge);
+    }
 
     var sbadge = document.createElement('span');
-    sbadge.className = 'badge ' + (e.kind === 'AUTO' ? 'ok' : 'gray');
-    sbadge.textContent = e.kind === 'AUTO' ? '자동' : (e.kind === 'DEFAULT' ? '기본' : '수동');
+    if (isMission) {
+      sbadge.className = 'badge gray';
+      sbadge.textContent = '🎁 미션';
+    } else if (isRevenue) {
+      sbadge.className = 'badge gray';
+      sbadge.textContent = '배달료';
+    } else {
+      sbadge.className = 'badge ' + (e.kind === 'AUTO' ? 'ok' : 'gray');
+      sbadge.textContent = e.kind === 'AUTO' ? '자동' : (e.kind === 'DEFAULT' ? '기본' : '수동');
+    }
     top.appendChild(sbadge);
 
     var obadge = document.createElement('span');
@@ -2231,10 +2333,11 @@
     top.appendChild(time);
     main.appendChild(top);
 
-    if (e.memo) {
+    var noteText = isMission ? (e.name || '미션·프로모션') : (isRevenue ? (e.memo || '배달료') : e.memo);
+    if (noteText) {
       var note = document.createElement('div');
       note.className = 'l-note';
-      note.textContent = e.memo;
+      note.textContent = noteText;
       main.appendChild(note);
     }
 
@@ -2243,19 +2346,24 @@
     var cnt = deliveryCountOf(e);
     amt.textContent = fmtWon(e.amount) + (cnt > 1 ? ' · ' + cnt + '건' : '');
 
-    var del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'del';
-    del.setAttribute('aria-label', '삭제');
-    del.textContent = '✕';
-    del.addEventListener('click', function () {
-      if (window.confirm && !window.confirm(fmtWon(e.amount) + ' 기록을 지울까요?')) return;
-      deleteEntry(e);
-    });
-
-    row.appendChild(main);
-    row.appendChild(amt);
-    row.appendChild(del);
+    // 미션·수익 추가는 안드로이드에서 고치는 기록이라 여기서는 읽기 전용 (지우기 버튼 없음)
+    if (!isMission && !isRevenue) {
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.setAttribute('aria-label', '삭제');
+      del.textContent = '✕';
+      del.addEventListener('click', function () {
+        if (window.confirm && !window.confirm(fmtWon(e.amount) + ' 기록을 지울까요?')) return;
+        deleteEntry(e);
+      });
+      row.appendChild(main);
+      row.appendChild(amt);
+      row.appendChild(del);
+    } else {
+      row.appendChild(main);
+      row.appendChild(amt);
+    }
     return row;
   }
 
@@ -3896,6 +4004,10 @@
   // 테스트/점검용 훅 (파싱 규칙을 콘솔에서 바로 확인할 수 있게)
   window.__coldao = {
     ledgerState: function () { return { view: ledgerView, selected: ledgerSelectedDate }; },
+    summary: summary,
+    ledgerByDate: ledgerByDate,
+    cloudDayRows: cloudDayRows,
+    renderLedger: renderLedger,
     detectCompletion: detectCompletion,
     parseCompletionFee: parseCompletionFee,
     parseLabeledFee: parseLabeledFee,
