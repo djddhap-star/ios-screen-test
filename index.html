@@ -412,7 +412,6 @@
   .day-plat .plat-ic { width: 16px; height: 16px; vertical-align: 0; }
   .day-plat .plat-name { font-weight: 800; }
   .day-plat .day-plat-val { color: var(--ink-soft); font-weight: 700; }
-  .day-plat .day-plat-avg { color: var(--brand-dark); font-weight: 700; }
   .day-plat.is-baemin { background: var(--brand-light); border-color: transparent; }
   .day-plat.is-baemin .plat-name { color: var(--brand-dark); }
   .day-plat.is-coupang { background: #E7F2FE; border-color: transparent; }
@@ -2514,7 +2513,7 @@
     if (incomeLab) incomeLab.textContent = (sel === today) ? '오늘 수익' : '그날 수익';
     $('ledgerTodayCount').textContent = String(selDay.count);
     $('ledgerTodayAmount').textContent = fmtWon(selDay.amount);
-    // 오늘 수익 카드 — 플랫폼별 건수·금액(과 건당 평균)을 아이콘과 함께
+    // 오늘 수익 카드 — 플랫폼별 건수·금액을 아이콘과 함께
     var dayPlatEl = $('dayPlatforms');
     if (dayPlatEl) {
       dayPlatEl.textContent = '';
@@ -2530,12 +2529,6 @@
         val.className = 'day-plat-val';
         val.textContent = stat.count + '건 · ' + fmtWon(stat.amount);
         item.appendChild(val);
-        if (stat.count > 0 && stat.amount > 0) {
-          var avg = document.createElement('span');
-          avg.className = 'day-plat-avg';
-          avg.textContent = '건당 ' + fmtWon(Math.round(stat.amount / stat.count));
-          item.appendChild(avg);
-        }
         dayPlatEl.appendChild(item);
       });
     }
