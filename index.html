@@ -510,6 +510,39 @@
   }
   .cam-pin.other { background: #879794; box-shadow: 0 0 0 1px rgba(95, 115, 112, 0.3); }
 
+  /* ===== 최저가 주유소 (오피넷 Worker) ===== */
+  .oil-pin {
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 3px 7px; border-radius: 999px;
+    background: #FFF7E0; color: #8A5A00; border: 1.5px solid #F2C14E;
+    font-size: 11px; font-weight: 800; line-height: 1.1; white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(27, 43, 42, 0.18);
+  }
+  .oil-info { font-family: var(--font-body); font-size: 12px; line-height: 1.5; color: var(--ink); padding: 2px 2px 1px; white-space: nowrap; }
+  .oil-list { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
+  button.oil-item {
+    display: flex; align-items: center; gap: 7px; width: 100%;
+    background: var(--surface-soft); border: 1px solid var(--track); border-radius: 12px;
+    padding: 7px 9px; font: inherit; font-size: 12px; color: var(--ink); text-align: left;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button.oil-item:active { transform: scale(0.99); }
+  .oil-rank {
+    flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--brand-light); color: var(--brand-dark);
+    font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  }
+  button.oil-item:first-child .oil-rank { background: var(--brand); color: #fff; }
+  .oil-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .oil-brand {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--ink-soft);
+    background: var(--track); border-radius: 7px; padding: 1px 5px; white-space: nowrap;
+  }
+  .oil-right { flex: 0 0 auto; text-align: right; }
+  .oil-price { display: block; font-weight: 800; color: var(--brand-dark); font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+  .oil-dist { display: block; font-size: 10.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .btn-row.single { grid-template-columns: 1fr; }
+
   .near-list { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
   .near-item {
     display: flex; justify-content: space-between; gap: 8px;
@@ -782,6 +815,25 @@
       </div>
 
       <div class="card">
+        <h2>⛽ 주변 최저가 주유소</h2>
+        <div class="kv"><span class="k">조회 기준</span><span class="v" id="oilBase">-</span></div>
+        <div class="kv"><span class="k">최근 갱신</span><span class="v" id="oilUpdated">-</span></div>
+        <div class="kv"><span class="k">주유소 상태</span><span class="v" id="oilStatus"><span class="badge gray">대기</span></span></div>
+        <div class="switch-row">
+          <span class="switch-label">지도에 주유소 표시<small>최저가 상위 주유소를 ⛽ 가격 마커로 보여줘요</small></span>
+          <label class="switch" aria-label="지도에 주유소 표시">
+            <input type="checkbox" id="oilMarkerToggle" checked>
+            <span class="sw-track"></span>
+          </label>
+        </div>
+        <div class="btn-row single">
+          <button id="oilReloadBtn" class="btn btn-secondary" type="button">⛽ 주유소 새로고침</button>
+        </div>
+        <div id="oilList" class="oil-list"><div class="empty-note">운행 정보 탭을 열면 현재 위치 주변 최저가 주유소를 불러와요.</div></div>
+        <p class="hint">오피넷 휘발유(B027) · 반경 3km · 가격순 상위 5곳 · 5분 캐시 · 기준: 현재 GPS(없으면 지도 중심)</p>
+      </div>
+
+      <div class="card">
         <h2>🚨 콜다오 단속카메라</h2>
         <div class="kv"><span class="k">카메라 상태</span><span class="v" id="camStatus"><span class="badge wait">불러오는 중…</span></span></div>
         <div class="kv"><span class="k">업데이트</span><span class="v" id="camMeta">-</span></div>
@@ -798,6 +850,17 @@
           <button id="camReloadBtn" class="btn btn-ghost" type="button">🔄 새로고침</button>
         </div>
         <div id="nearList" class="near-list"><div class="empty-note">위치를 켜면 근처 단속카메라를 거리순으로 보여줘요.</div></div>
+      </div>
+
+      <div class="card">
+        <h2>📷 단속카메라 제보</h2>
+        <p class="hint" style="margin-top:0">현재 위치와 사진을 콜다오 서버로 보내 단속카메라를 제보해요. <b>사진은 필수</b>예요.</p>
+        <div class="kv"><span class="k">제보 상태</span><span class="v" id="reportStatus"><span class="badge gray">대기</span></span></div>
+        <div class="kv"><span class="k">최근 제보</span><span class="v" id="reportMeta">-</span></div>
+        <input id="reportPhotoInput" type="file" accept="image/*" capture="environment" hidden>
+        <div class="btn-row single">
+          <button id="cameraReportBtn" class="btn btn-primary" type="button">📷 단속카메라 제보</button>
+        </div>
       </div>
     </section>
 
@@ -1030,6 +1093,7 @@
       updateGpsSummary();
       ensureMap().then(function (map) {
         if (map && map.autoResize) setTimeout(function () { map.autoResize(); }, 60);
+        autoLoadOilIfNeeded();
       }).catch(function () {});
     }
     if (name === 'ledger') { renderLedger(); refreshCloudIfStale(); }
@@ -3523,6 +3587,8 @@
   var lastGeoLat = null;
   var lastGeoLon = null;
   var lastGeoAt = 0;
+  var lastGeoHeading = null;
+  var lastGeoHeadingAt = 0;
 
   // 카메라 알림 상수 — CameraStore / AppSettings 와 같은 값
   var ALERT_RADIUS_M = 150;
@@ -3962,6 +4028,7 @@
       });
       log('[GPS] 네이버 지도 초기화 완료 · zoom ' + map.getZoom() + ' · center ' + map.getCenter().toString(), 'ok');
       renderCameraMarkers();
+      renderOilMarkers();
       return map;
     }).catch(function (err) {
       mapPromise = null;
@@ -4018,9 +4085,23 @@
         log('[GPS] 위치 수신 #' + geoCount + ' · ' + c.latitude.toFixed(5) + ',' + c.longitude.toFixed(5) +
           ' · ±' + Math.round(accuracyM || 0) + 'm · ' + (kmh != null ? Math.round(kmh) + 'km/h' : '속도없음'), 'ok');
 
+        var prevGeoLat = lastGeoLat;
+        var prevGeoLon = lastGeoLon;
+        var prevGeoAt = lastGeoAt;
         lastGeoLat = c.latitude;
         lastGeoLon = c.longitude;
         lastGeoAt = pos.timestamp || nowMs;
+        var watchHeading = (typeof c.heading === 'number' && isFinite(c.heading) && c.heading >= 0 && c.heading < 360) ? c.heading : null;
+        if (watchHeading != null) {
+          lastGeoHeading = watchHeading;
+          lastGeoHeadingAt = nowMs;
+        } else if (prevGeoLat != null && prevGeoAt > 0 && (nowMs - prevGeoAt) <= 120000) {
+          var movedForHeading = distanceMeters(prevGeoLat, prevGeoLon, c.latitude, c.longitude);
+          if (movedForHeading >= 3) {
+            lastGeoHeading = bearingDegrees(prevGeoLat, prevGeoLon, c.latitude, c.longitude);
+            lastGeoHeadingAt = nowMs;
+          }
+        }
 
         if (map && typeof naver !== 'undefined' && naver.maps) {
           var latlng = new naver.maps.LatLng(c.latitude, c.longitude);
@@ -4117,6 +4198,558 @@
     }).catch(function () {});
   });
 
+  // ============================================================================
+  // ⛽ 주변 최저가 주유소 (오피넷 프록시 Worker) — baemin-rate-tracker GasStationRepository · Katec 이식
+  //   좌표: WGS84 → KATEC (Bessel 1841 · 원점 38°N/128°E · 거짓 동향 400000 · 거짓 북향 600000)
+  //   요청: GET {WORKER}/?x=..&y=..&radius=3000&prodcd=B027
+  //   응답: {"RESULT":{"OIL":[{UNI_ID,POLL_DIV_CD,OS_NM,PRICE,DISTANCE,GIS_X_COOR,GIS_Y_COOR}, …]}}
+  //   마커용 WGS84 좌표는 응답에 lat/lon 이 있으면 쓰고, 없으면 KATEC 역변환으로 구합니다.
+  // ============================================================================
+  var WORKER_ORIGIN = 'https://old-meadow-add3.calldao1117.workers.dev';
+  var CAMERA_REPORT_URL = WORKER_ORIGIN + '/camera-report';
+  var OIL_RADIUS = 3000;
+  var OIL_PRODCD = 'B027';
+  var OIL_TOP_N = 5;
+  var OIL_CACHE_KEY = 'coldao_ios_oil_cache_v1';
+  var OIL_CACHE_MS = 5 * 60 * 1000;
+  var OIL_CACHE_SAME_M = 500;
+  var REPORT_MAX_SIDE = 1280;
+  var REPORT_JPEG_QUALITY = 0.8;
+
+  // 위경도(WGS84) ↔ KATEC — data/Katec.kt 의 fromWgs84 와 같은 식. toWgs84 는 같은 식을 뉴턴법으로 되돌립니다.
+  var Katec = (function () {
+    var A = 6377397.155, F = 1 / 299.1528128;
+    var E2 = 2 * F - F * F, EP2 = E2 / (1 - E2);
+    var LAT0 = 38 * Math.PI / 180, LON0 = 128 * Math.PI / 180;
+    var FE = 400000, FN = 600000;
+    function meridianArc(phi) {
+      return A * (
+        (1 - E2 / 4 - 3 * E2 * E2 / 64 - 5 * Math.pow(E2, 3) / 256) * phi -
+        (3 * E2 / 8 + 3 * E2 * E2 / 32 + 45 * Math.pow(E2, 3) / 1024) * Math.sin(2 * phi) +
+        (15 * E2 * E2 / 256 + 45 * Math.pow(E2, 3) / 1024) * Math.sin(4 * phi) -
+        (35 * Math.pow(E2, 3) / 3072) * Math.sin(6 * phi)
+      );
+    }
+    function fromWgs84(lat, lon) {
+      if (!isFinite(lat) || !isFinite(lon)) return [0, 0];
+      var phi = lat * Math.PI / 180, lambda = lon * Math.PI / 180;
+      var sinPhi = Math.sin(phi), cosPhi = Math.cos(phi), tanPhi = Math.tan(phi);
+      var n = A / Math.sqrt(1 - E2 * sinPhi * sinPhi);
+      var t = tanPhi * tanPhi, c = EP2 * cosPhi * cosPhi;
+      var aTerm = (lambda - LON0) * cosPhi;
+      var x = FE + n * (aTerm + (1 - t + c) * Math.pow(aTerm, 3) / 6 +
+        (5 - 18 * t + t * t + 72 * c - 58 * EP2) * Math.pow(aTerm, 5) / 120);
+      var y = FN + (meridianArc(phi) - meridianArc(LAT0) + n * tanPhi * (
+        aTerm * aTerm / 2 + (5 - t + 9 * c + 4 * c * c) * Math.pow(aTerm, 4) / 24 +
+        (61 - 58 * t + t * t + 600 * c - 330 * EP2) * Math.pow(aTerm, 6) / 720));
+      return [x, y];
+    }
+    function toWgs84(x, y) {
+      if (!isFinite(x) || !isFinite(y)) return [NaN, NaN];
+      var lat = 38 - (y - FN) / 111000;
+      var lon = 128 + (x - FE) / (111320 * Math.cos(lat * Math.PI / 180));
+      for (var i = 0; i < 12; i++) {
+        var f = fromWgs84(lat, lon);
+        var ex = f[0] - x, ey = f[1] - y;
+        if (Math.abs(ex) < 0.001 && Math.abs(ey) < 0.001) break;
+        var h = 1e-6;
+        var fx = fromWgs84(lat + h, lon), fy = fromWgs84(lat, lon + h);
+        var j11 = (fx[0] - f[0]) / h, j12 = (fy[0] - f[0]) / h;
+        var j21 = (fx[1] - f[1]) / h, j22 = (fy[1] - f[1]) / h;
+        var det = j11 * j22 - j12 * j21;
+        if (!isFinite(det) || Math.abs(det) < 1e-12) break;
+        lat -= (ex * j22 - ey * j12) / det;
+        lon -= (j11 * ey - j21 * ex) / det;
+      }
+      return [lat, lon];
+    }
+    return { fromWgs84: fromWgs84, toWgs84: toWgs84 };
+  })();
+
+  // 진행 방향(0~359) — 두 점 사이 방위각
+  function bearingDegrees(lat1, lon1, lat2, lon2) {
+    var toRad = Math.PI / 180;
+    var p1 = lat1 * toRad, p2 = lat2 * toRad;
+    var dLon = (lon2 - lon1) * toRad;
+    var y = Math.sin(dLon) * Math.cos(p2);
+    var x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dLon);
+    return (Math.atan2(y, x) / toRad + 360) % 360;
+  }
+
+  var oilState = { loading: false, stations: [], fetchedAt: 0, fromCache: false, error: '', baseLabel: '' };
+  var oilMarkers = [];
+  var oilInfoWindow = null;
+  var oilMarkersVisible = true;
+
+  function oilBrandLabel(code) {
+    var u = String(code || '').toUpperCase();
+    if (u === 'SKE') return 'SK';
+    if (u === 'GSC') return 'GS';
+    if (u === 'HDO') return '현대';
+    if (u === 'SOL') return 'S-OIL';
+    if (u === 'RTE' || u === 'RTO') return '알뜰';
+    if (u === 'RTX') return '고속알뜰';
+    if (u === 'NHO') return '농협';
+    if (u === 'E1G') return 'E1';
+    if (u === 'SKG') return 'SK가스';
+    if (u === 'ETC') return '자가';
+    return code || '';
+  }
+  function oilPriceText(price) {
+    var p = Math.round(Number(price) || 0);
+    return p > 0 ? (p.toLocaleString('ko-KR') + '원') : '-';
+  }
+  function oilDistanceText(meters) {
+    var m = Number(meters);
+    if (!isFinite(m) || m <= 0) return '0m';
+    return m >= 1000 ? ((m / 1000).toFixed(1) + 'km') : (Math.round(m) + 'm');
+  }
+
+  function parseOilStations(data, baseLat, baseLon) {
+    var root = data;
+    if (typeof root === 'string') {
+      try { root = JSON.parse(root.trim()); } catch (e) { return []; }
+    }
+    if (!root || typeof root !== 'object') return [];
+    var result = root.RESULT ? root.RESULT : root;
+    var oil = result && result.OIL;
+    if (!Array.isArray(oil)) return [];
+    var out = [];
+    for (var i = 0; i < oil.length; i++) {
+      var it = oil[i];
+      if (!it || typeof it !== 'object') continue;
+      var name = String(it.OS_NM != null ? it.OS_NM : (it.name != null ? it.name : '')).trim();
+      if (!name) continue;
+      var id = String(it.UNI_ID != null ? it.UNI_ID : (it.id != null ? it.id : '')).trim();
+      var price = Math.round(Number(it.PRICE != null ? it.PRICE : it.price) || 0);
+      var dist = Number(it.DISTANCE != null ? it.DISTANCE : it.distance);
+      var lat = Number(it.lat != null ? it.lat : (it.LAT != null ? it.LAT : it.latitude));
+      var lon = Number(it.lon != null ? it.lon : (it.LON != null ? it.LON : (it.lng != null ? it.lng : it.longitude)));
+      if (!(isFinite(lat) && isFinite(lon)) && isFinite(Number(it.GIS_X_COOR)) && isFinite(Number(it.GIS_Y_COOR))) {
+        var ll = Katec.toWgs84(Number(it.GIS_X_COOR), Number(it.GIS_Y_COOR));
+        lat = ll[0]; lon = ll[1];
+      }
+      if (!isFinite(lat) || !isFinite(lon)) continue;
+      if (!(lat >= 33 && lat <= 39 && lon >= 124 && lon <= 132)) continue;
+      if (!isFinite(dist) || dist <= 0) dist = distanceMeters(baseLat, baseLon, lat, lon);
+      var brandCode = String(it.POLL_DIV_CD != null ? it.POLL_DIV_CD : (it.brand != null ? it.brand : '')).trim();
+      out.push({
+        id: id || (lat.toFixed(6) + ',' + lon.toFixed(6)),
+        name: name, brand: oilBrandLabel(brandCode), brandCode: brandCode,
+        price: price, distanceM: dist, lat: lat, lon: lon
+      });
+    }
+    var seen = {}, uniq = [];
+    for (var j = 0; j < out.length; j++) {
+      if (seen[out[j].id]) continue;
+      seen[out[j].id] = true;
+      uniq.push(out[j]);
+    }
+    return uniq;
+  }
+
+  function readOilCache(lat, lon) {
+    try {
+      var raw = localStorage.getItem(OIL_CACHE_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || !obj.at || !Array.isArray(obj.stations) || !obj.stations.length) return null;
+      if (Date.now() - obj.at > OIL_CACHE_MS) return null;
+      if (typeof obj.lat === 'number' && typeof obj.lon === 'number' &&
+          distanceMeters(obj.lat, obj.lon, lat, lon) > OIL_CACHE_SAME_M) return null;
+      return { at: obj.at, stations: obj.stations };
+    } catch (e) { return null; }
+  }
+  function writeOilCache(lat, lon, at, stations) {
+    try {
+      localStorage.setItem(OIL_CACHE_KEY, JSON.stringify({ at: at, lat: lat, lon: lon, stations: stations }));
+    } catch (e) {}
+  }
+
+  function currentOilCenter() {
+    if (lastGeoLat != null && lastGeoLon != null && isFinite(lastGeoLat) && isFinite(lastGeoLon)) {
+      return { lat: lastGeoLat, lon: lastGeoLon, label: '현재 GPS 위치' };
+    }
+    if (map && map.getCenter) {
+      var c = map.getCenter();
+      if (c && isFinite(c.lat()) && isFinite(c.lng())) {
+        return { lat: c.lat(), lon: c.lng(), label: '지도 중심' };
+      }
+    }
+    return null;
+  }
+
+  function updateOilUI() {
+    var st = $('oilStatus');
+    if (oilState.loading) st.innerHTML = '<span class="badge wait">불러오는 중…</span>';
+    else if (oilState.error) st.innerHTML = '<span class="badge no">실패</span>';
+    else if (oilState.stations.length) st.innerHTML = '<span class="badge ok">' + oilState.stations.length + '곳 ✓</span>';
+    else st.innerHTML = '<span class="badge gray">대기</span>';
+
+    $('oilBase').textContent = oilState.baseLabel ? (oilState.baseLabel + ' · 반경 3km · 휘발유') : '-';
+    $('oilUpdated').textContent = oilState.fetchedAt
+      ? ('최근 갱신 · ' + fmtDateTime(oilState.fetchedAt).slice(6) + (oilState.fromCache ? ' (5분 캐시)' : ''))
+      : '-';
+
+    var box = $('oilList');
+    box.textContent = '';
+    if (!oilState.stations.length) {
+      var note = document.createElement('div');
+      note.className = 'empty-note';
+      if (oilState.loading) note.textContent = '주변 최저가 주유소를 찾는 중…';
+      else if (oilState.error) note.textContent = '주유소 정보를 불러오지 못했어요 · ' + oilState.error;
+      else note.textContent = '반경 3km 안에 주유소가 없어요 · 잠시 후 새로고침해 주세요';
+      box.appendChild(note);
+      return;
+    }
+
+    oilState.stations.slice(0, OIL_TOP_N).forEach(function (station, idx) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'oil-item';
+      row.setAttribute('aria-label', (idx + 1) + '위 ' + station.name + ' ' + oilPriceText(station.price));
+
+      var rank = document.createElement('span');
+      rank.className = 'oil-rank';
+      rank.textContent = String(idx + 1);
+
+      var name = document.createElement('span');
+      name.className = 'oil-name';
+      name.textContent = station.name;
+
+      row.appendChild(rank);
+      row.appendChild(name);
+      if (station.brand) {
+        var brand = document.createElement('span');
+        brand.className = 'oil-brand';
+        brand.textContent = station.brand;
+        row.appendChild(brand);
+      }
+
+      var right = document.createElement('span');
+      right.className = 'oil-right';
+      var priceEl = document.createElement('span');
+      priceEl.className = 'oil-price';
+      priceEl.textContent = oilPriceText(station.price);
+      var distEl = document.createElement('span');
+      distEl.className = 'oil-dist';
+      distEl.textContent = oilDistanceText(station.distanceM);
+      right.appendChild(priceEl);
+      right.appendChild(distEl);
+      row.appendChild(right);
+
+      row.addEventListener('click', function () {
+        if (map && typeof naver !== 'undefined' && naver.maps) {
+          map.panTo(new naver.maps.LatLng(station.lat, station.lon));
+        }
+      });
+      box.appendChild(row);
+    });
+
+    if (oilState.error) {
+      var warn = document.createElement('div');
+      warn.className = 'empty-note';
+      warn.style.padding = '4px 0 0';
+      warn.textContent = '새로 불러오지 못했어요 · 이전 목록 표시 (' + oilState.error + ')';
+      box.appendChild(warn);
+    }
+  }
+
+  function renderOilMarkers() {
+    if (!map || typeof naver === 'undefined' || !naver.maps) return;
+    oilMarkers.forEach(function (m) { try { m.setMap(null); } catch (e) {} });
+    oilMarkers = [];
+    if (oilInfoWindow) { try { oilInfoWindow.close(); } catch (e) {} }
+    if (!oilMarkersVisible || !oilState.stations.length) return;
+    if (!oilInfoWindow) {
+      oilInfoWindow = new naver.maps.InfoWindow({
+        content: '', maxWidth: 260, backgroundColor: '#FFFFFF', borderColor: '#F2E2B8', borderWidth: 1
+      });
+    }
+    oilState.stations.slice(0, OIL_TOP_N).forEach(function (station) {
+      var html = '<div class="oil-pin">⛽ ' + escHtml(oilPriceText(station.price)) + '</div>';
+      var m = new naver.maps.Marker({
+        position: new naver.maps.LatLng(station.lat, station.lon),
+        map: map,
+        icon: { content: html, size: new naver.maps.Size(74, 24), anchor: new naver.maps.Point(37, 12) },
+        title: '⛽ ' + station.name,
+        zIndex: 50
+      });
+      naver.maps.Event.addListener(m, 'click', function () {
+        oilInfoWindow.setContent('<div class="oil-info"><b>' + escHtml(station.name) + '</b><br>' +
+          escHtml((station.brand ? station.brand + ' · ' : '') + '휘발유 ' + oilPriceText(station.price)) + '<br>' +
+          escHtml(oilDistanceText(station.distanceM)) + '</div>');
+        oilInfoWindow.open(map, m);
+      });
+      oilMarkers.push(m);
+    });
+  }
+
+  function loadOilStations(force) {
+    if (oilState.loading) return;
+    var center = currentOilCenter();
+    if (!center) {
+      oilState.error = '위치를 확인할 수 없어요 · 내 위치를 켜거나 지도를 불러와 주세요';
+      updateOilUI();
+      toast('주유소를 찾을 위치를 확인할 수 없어요', 2200);
+      return;
+    }
+    oilState.baseLabel = center.label;
+    if (!force) {
+      var cached = readOilCache(center.lat, center.lon);
+      if (cached) {
+        oilState.stations = cached.stations;
+        oilState.fetchedAt = cached.at;
+        oilState.fromCache = true;
+        oilState.error = '';
+        updateOilUI();
+        renderOilMarkers();
+        log('[주유소] 5분 캐시 사용 · ' + oilState.stations.length + '곳', 'info');
+        return;
+      }
+    }
+
+    oilState.loading = true;
+    oilState.error = '';
+    updateOilUI();
+    var k = Katec.fromWgs84(center.lat, center.lon);
+    var url = WORKER_ORIGIN + '/?x=' + k[0].toFixed(1) + '&y=' + k[1].toFixed(1) +
+      '&radius=' + OIL_RADIUS + '&prodcd=' + OIL_PRODCD;
+    log('[주유소] Worker 조회 · x=' + k[0].toFixed(1) + ' y=' + k[1].toFixed(1) + ' · 반경 ' + OIL_RADIUS + 'm · ' + OIL_PRODCD);
+
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (text) {
+        var trimmed = String(text || '').trim();
+        if (trimmed === 'Hello World!') throw new Error('Worker가 아직 통합 코드로 배포되지 않았어요 (Hello World 응답)');
+        var data;
+        try { data = JSON.parse(trimmed); } catch (e) { throw new Error('주유소 응답 형식을 읽지 못했어요'); }
+        var stations = parseOilStations(data, center.lat, center.lon);
+        stations.sort(function (a, b) {
+          var pa = a.price > 0 ? a.price : Infinity;
+          var pb = b.price > 0 ? b.price : Infinity;
+          if (pa !== pb) return pa - pb;
+          return a.distanceM - b.distanceM;
+        });
+        oilState.loading = false;
+        oilState.stations = stations;
+        oilState.fetchedAt = Date.now();
+        oilState.fromCache = false;
+        oilState.error = '';
+        writeOilCache(center.lat, center.lon, oilState.fetchedAt, stations);
+        log('[주유소] ' + stations.length + '곳 불러옴' + (stations.length ? ' · 최저 ' + oilPriceText(stations[0].price) : ''), 'ok');
+        updateOilUI();
+        renderOilMarkers();
+      })
+      .catch(function (err) {
+        oilState.loading = false;
+        var msg = err && err.message ? err.message : String(err);
+        if (msg === 'Failed to fetch' || msg === 'Load failed' || msg === 'NetworkError when attempting to fetch resource.') {
+          msg = 'Worker 서버에 연결하지 못했어요';
+        }
+        oilState.error = msg;
+        log('[주유소] 불러오기 실패 · ' + msg, 'err');
+        updateOilUI();
+        renderOilMarkers();
+      });
+  }
+
+  function autoLoadOilIfNeeded() {
+    if (oilState.loading) return;
+    if (oilState.stations.length && (Date.now() - oilState.fetchedAt) < OIL_CACHE_MS) return;
+    if (!currentOilCenter()) return;
+    loadOilStations(false);
+  }
+
+  $('oilReloadBtn').addEventListener('click', function () { loadOilStations(true); });
+  $('oilMarkerToggle').addEventListener('change', function () {
+    oilMarkersVisible = !!$('oilMarkerToggle').checked;
+    renderOilMarkers();
+    log('[주유소] 지도 마커 ' + (oilMarkersVisible ? '표시' : '숨김'));
+  });
+
+  // ============================================================================
+  // 📷 단속카메라 제보 (Worker /camera-report 중계)
+  //   - 사진 필수: <input type="file" accept="image/*" capture="environment"> → canvas 리사이즈(긴 변 1280px) → JPEG 80%
+  //   - 헤더 X-Report-Filename: yyyyMMdd-HHmmss.jpg
+  //   - 헤더 X-Report-Message: coldao report yyyy-MM-dd HH:mm:ss <위도 6자리>/<경도 6자리> bearing=<0~359 또는 ?>
+  // ============================================================================
+  var reportPhotoInput = $('reportPhotoInput');
+  var cameraReportBtn = $('cameraReportBtn');
+  var reportBusy = false;
+  var lastReportAt = 0;
+  var lastReportResult = '';
+
+  function reportFilename(d) {
+    return '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' +
+      pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()) + '.jpg';
+  }
+  function reportMessage(d, lat, lon, bearing) {
+    return 'coldao report ' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+      pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) + ' ' +
+      Number(lat).toFixed(6) + '/' + Number(lon).toFixed(6) + ' bearing=' + bearing;
+  }
+  function bearingTextFor(lat, lon, heading) {
+    if (typeof heading === 'number' && isFinite(heading) && heading >= 0) {
+      var h = Math.round(heading) % 360;
+      if (h < 0) h += 360;
+      return String(h);
+    }
+    if (lastGeoHeading != null && lastGeoHeadingAt > 0 && (Date.now() - lastGeoHeadingAt) <= 120000) {
+      return String(Math.round(lastGeoHeading) % 360);
+    }
+    return '?';
+  }
+  function requestReportLocation() {
+    return new Promise(function (resolve, reject) {
+      var now = Date.now();
+      if (lastGeoLat != null && lastGeoLon != null && (now - lastGeoAt) <= 60000) {
+        resolve({ lat: lastGeoLat, lon: lastGeoLon, bearing: bearingTextFor(lastGeoLat, lastGeoLon, null) });
+        return;
+      }
+      if (!('geolocation' in navigator)) {
+        reject(new Error('이 브라우저에서는 위치를 쓸 수 없어요'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var c = pos.coords;
+        var prevLat = lastGeoLat, prevLon = lastGeoLon, prevAt = lastGeoAt;
+        var heading = (typeof c.heading === 'number' && isFinite(c.heading) && c.heading >= 0) ? c.heading : null;
+        if (heading == null && prevLat != null && prevAt > 0 && (Date.now() - prevAt) <= 120000) {
+          if (distanceMeters(prevLat, prevLon, c.latitude, c.longitude) >= 3) {
+            heading = bearingDegrees(prevLat, prevLon, c.latitude, c.longitude);
+          }
+        }
+        lastGeoLat = c.latitude;
+        lastGeoLon = c.longitude;
+        lastGeoAt = Date.now();
+        if (heading != null) {
+          lastGeoHeading = heading;
+          lastGeoHeadingAt = Date.now();
+        }
+        resolve({ lat: c.latitude, lon: c.longitude, bearing: bearingTextFor(c.latitude, c.longitude, heading) });
+      }, function (err) {
+        reject(new Error(geoErrorText(err)));
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 });
+    });
+  }
+  function resizeImageToJpeg(file, maxSide, quality) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (!w || !h) throw new Error('사진 크기를 읽지 못했어요');
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          var tw = Math.max(1, Math.round(w * scale));
+          var th = Math.max(1, Math.round(h * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = tw;
+          canvas.height = th;
+          var ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('사진을 변환할 수 없어요');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, tw, th);
+          ctx.drawImage(img, 0, 0, tw, th);
+          canvas.toBlob(function (blob) {
+            try { URL.revokeObjectURL(url); } catch (e) {}
+            if (!blob) { reject(new Error('사진 변환에 실패했어요')); return; }
+            resolve(blob);
+          }, 'image/jpeg', quality);
+        } catch (e) {
+          try { URL.revokeObjectURL(url); } catch (e2) {}
+          reject(e);
+        }
+      };
+      img.onerror = function () {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        reject(new Error('사진을 읽지 못했어요'));
+      };
+      img.src = url;
+    });
+  }
+  function setReportStatus(badgeClass, badgeText, metaText) {
+    $('reportStatus').innerHTML = '<span class="badge ' + badgeClass + '">' + escHtml(badgeText) + '</span>';
+    if (metaText != null) $('reportMeta').textContent = metaText;
+  }
+  function submitCameraReport(file) {
+    if (reportBusy) return;
+    reportBusy = true;
+    cameraReportBtn.disabled = true;
+    var at = new Date();
+    reportPhotoInput.value = '';
+    setReportStatus('wait', '처리 중…', '위치·사진 확인 중…');
+    log('[제보] 단속카메라 제보 처리 시작 · 사진 ' + Math.round((file && file.size || 0) / 1024) + 'KB');
+
+    requestReportLocation()
+      .then(function (loc) {
+        return resizeImageToJpeg(file, REPORT_MAX_SIDE, REPORT_JPEG_QUALITY).then(function (blob) {
+          return { loc: loc, blob: blob };
+        });
+      })
+      .then(function (out) {
+        var filename = reportFilename(at);
+        var message = reportMessage(at, out.loc.lat, out.loc.lon, out.loc.bearing);
+        log('[제보] 전송 · ' + filename + ' · 사진 ' + Math.round(out.blob.size / 1024) + 'KB · bearing=' + out.loc.bearing);
+        return fetch(CAMERA_REPORT_URL, {
+          method: 'POST',
+          headers: {
+            'X-Report-Filename': filename,
+            'X-Report-Message': message
+          },
+          body: out.blob
+        }).then(function (res) { return { res: res, filename: filename }; });
+      })
+      .then(function (r) {
+        if (!r.res.ok) throw new Error('HTTP ' + r.res.status);
+        return r.res.text().then(function (bodyText) {
+          var t = String(bodyText || '').trim();
+          if (t === 'Hello World!') throw new Error('Worker가 아직 통합 코드로 배포되지 않았어요 (Hello World 응답)');
+          reportBusy = false;
+          cameraReportBtn.disabled = false;
+          lastReportAt = at.getTime();
+          lastReportResult = 'ok';
+          setReportStatus('ok', '접수 ✓', fmtDateTime(lastReportAt) + ' · 접수 (HTTP ' + r.res.status + ')');
+          toast('단속카메라 제보가 접수됐어요!', 2600);
+          log('[제보] 단속카메라 제보 접수 · ' + r.filename + ' · HTTP ' + r.res.status, 'ok');
+        });
+      })
+      .catch(function (err) {
+        reportBusy = false;
+        cameraReportBtn.disabled = false;
+        lastReportAt = at.getTime();
+        lastReportResult = 'error';
+        var msg = err && err.message ? err.message : String(err);
+        if (msg === 'Failed to fetch' || msg === 'Load failed' || msg === 'NetworkError when attempting to fetch resource.') {
+          msg = '서버에 연결하지 못했어요 (Worker 배포·CORS 확인)';
+        }
+        setReportStatus('no', '실패', fmtDateTime(lastReportAt) + ' · 실패 (' + msg.slice(0, 48) + ')');
+        toast('제보를 보내지 못했어요 · ' + msg.slice(0, 60), 3000);
+        log('[제보] 단속카메라 제보 실패 · ' + msg, 'err');
+      });
+  }
+  function handleReportPhotoChange() {
+    var file = reportPhotoInput.files && reportPhotoInput.files[0];
+    if (!file) return; // 사진 없이는 제보하지 않습니다 (사진 필수)
+    if (file.type && file.type.indexOf('image/') !== 0) {
+      reportPhotoInput.value = '';
+      toast('사진 파일만 제보할 수 있어요', 2200);
+      return;
+    }
+    submitCameraReport(file);
+  }
+  cameraReportBtn.addEventListener('click', function () {
+    if (reportBusy) return;
+    reportPhotoInput.value = '';
+    reportPhotoInput.click(); // 사용자 제스처 안에서 바로 열어야 iOS 사파리에서 파일 선택창이 뜹니다
+  });
+  reportPhotoInput.addEventListener('change', handleReportPhotoChange);
+
   // ============ 초기화 ============
   loadLocal();
   migrateLegacy();
@@ -4146,6 +4779,17 @@
     parseCameraCsv: parseCameraCsv,
     parseCatalogDoc: parseCatalogDoc,
     cameraDecide: cameraDecide,
+    katec: { fromWgs84: Katec.fromWgs84, toWgs84: Katec.toWgs84 },
+    parseOilStations: parseOilStations,
+    oilState: function () {
+      return { loading: oilState.loading, error: oilState.error, fromCache: oilState.fromCache, fetchedAt: oilState.fetchedAt, baseLabel: oilState.baseLabel, stations: oilState.stations, markers: oilMarkers.length };
+    },
+    loadOilStations: loadOilStations,
+    reportFormat: function (ms, lat, lon, bearing) {
+      var d = new Date(ms || Date.now());
+      return { filename: reportFilename(d), message: reportMessage(d, lat, lon, bearing) };
+    },
+    reportState: function () { return { busy: reportBusy, lastAt: lastReportAt, lastResult: lastReportResult }; },
     compactText: compactText,
     captureState: function () {
       return {
