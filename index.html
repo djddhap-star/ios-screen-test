@@ -639,7 +639,7 @@
               <div class="kv"><span class="k">페이지 상태</span><span class="v" id="visState">visible</span></div>
             </div>
           </div>
-          <p class="hint">공유 중 2초마다 <b>&lt;video&gt;</b> 프레임을 캡처합니다. 배민커넥트·쿠팡이츠 앱으로 나갔다가 돌아와 아래 썸네일을 확인하세요.</p>
+          <p class="hint">공유 중 3초마다 <b>&lt;video&gt;</b> 프레임을 캡처합니다(화면이 바뀐 경우에만 OCR 실행 · 30초마다 안전 확인). 배민커넥트·쿠팡이츠 앱으로 나갔다가 돌아와 아래 썸네일을 확인하세요.</p>
           <h3 class="sub-h">최근 캡처 프레임 (최대 6장)</h3>
           <div id="thumbGrid" class="thumb-grid"></div>
           <div id="thumbEmpty" class="empty-note">아직 캡처된 프레임이 없습니다.</div>
@@ -872,7 +872,9 @@
   'use strict';
 
   var MAX_THUMBS = 6;
-  var CAPTURE_INTERVAL_MS = 2000;
+  var CAPTURE_INTERVAL_MS = 3000;            // 배터리 절약: 3초 간격 캡처 (기존 2초)
+  var SCENE_DIFF_THRESHOLD = 4;              // 32x32 그레이스케일 평균 픽셀 차이(0~255) — 이 이상이면 화면이 바뀐 것으로 봄
+  var OCR_HEARTBEAT_MS = 30000;              // 화면이 그대로여도 30초에 한 번은 OCR 안전 확인
 
   // ---------------- Firebase 프로젝트 (안드로이드 콜다오 calldao-20692 와 같은 프로젝트) ----------------
   var FIREBASE_CONFIG = {
@@ -943,19 +945,30 @@
   var logEl = $('log');
   var logCountEl = $('logCount');
   var logLines = 0;
-  function log(msg, cls) {
+  var logBuffer = [];            // 개발자 진단 모드가 꺼져 있을 때만 쓰는 메모리 링 버퍼 (DOM 추가 없음)
+  var LOG_BUFFER_MAX = 200;
+  function appendLogLine(tsText, msg, cls) {
     var line = document.createElement('div');
     line.className = 'log-line ' + (cls || 'info');
     var ts = document.createElement('span');
     ts.className = 'ts';
-    ts.textContent = '[' + fmtClockMs() + '] ';
+    ts.textContent = '[' + tsText + '] ';
     line.appendChild(ts);
     line.appendChild(document.createTextNode(msg));
     logEl.appendChild(line);
-    logLines++;
     while (logEl.children.length > 300) logEl.removeChild(logEl.firstChild);
     logCountEl.textContent = '(' + logLines + ')';
     logEl.scrollTop = logEl.scrollHeight;
+  }
+  function log(msg, cls) {
+    logLines++;
+    if (!devMode) {
+      // 상용 모드: 로그 DOM을 만들지 않고 메모리에 최근 200줄만 보관 (배터리·메모리 절약)
+      logBuffer.push({ t: fmtClockMs(), msg: msg, cls: cls || 'info' });
+      if (logBuffer.length > LOG_BUFFER_MAX) logBuffer.shift();
+      return;
+    }
+    appendLogLine(fmtClockMs(), msg, cls);
   }
 
   var toastTimer = null;
@@ -1010,7 +1023,14 @@
   function setDevMode(on) {
     devMode = !!on;
     document.body.classList.toggle('dev-mode', devMode);
-    if (!devMode) {
+    if (devMode) {
+      // 꺼져 있는 동안 메모리에 모아 둔 로그를 한 번에 채웁니다.
+      logEl.textContent = '';
+      var buffered = logBuffer.slice();
+      logBuffer = [];
+      buffered.forEach(function (b) { appendLogLine(b.t, b.msg, b.cls); });
+      logCountEl.textContent = '(' + logLines + ')';
+    } else {
       ['shareDebug', 'ocrDetail', 'deviceInfo', 'logAcc'].forEach(function (id) {
         var el = $(id); if (el) el.open = false;
       });
@@ -1075,6 +1095,9 @@
   var thumbs = [];
   var hiddenAt = null;
   var captureInFlight = false;
+  var prevGray = null;        // 이전 프레임 32x32 그레이스케일 (장면 변화 감지)
+  var lastSceneDiff = 0;
+  var lastOcrAt = 0;          // 마지막으로 OCR을 실행한 시각 (ms)
 
   function setTrackState(state) {
     var el = $('trackState');
@@ -1104,6 +1127,7 @@
     try {
       var vw = preview.videoWidth;
       var vh = preview.videoHeight;
+      var nowMs = Date.now();
 
       // cap canvas (OCR용, 최대 폭 600)
       var scale = Math.min(1, 600 / vw);
@@ -1115,42 +1139,61 @@
       }
       capCtx.drawImage(preview, 0, 0, cw, ch);
 
-      // brightness (32x32)
+      // 32x32 그레이스케일 — 밝기 + 장면 변화 감지(이전 프레임과 평균 픽셀 차이)
       tinyCtx.drawImage(preview, 0, 0, 32, 32);
       var data = tinyCtx.getImageData(0, 0, 32, 32).data;
       var sum = 0;
       var n = data.length / 4;
-      for (var i = 0; i < data.length; i += 4) {
-        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      var gray = new Uint8Array(n);
+      for (var i = 0, gi = 0; i < data.length; i += 4, gi++) {
+        var lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        sum += lum;
+        gray[gi] = lum | 0;
       }
       var brightness = Math.round((sum / n) * 10) / 10;
-
-      // thumbnail
-      var url = '';
-      try {
-        var tw = 150;
-        var th = Math.max(1, Math.round(tw * vh / vw));
-        thumbCanvas.width = tw;
-        thumbCanvas.height = th;
-        thumbCtx.drawImage(capCanvas, 0, 0, tw, th);
-        url = thumbCanvas.toDataURL('image/jpeg', 0.65);
-      } catch (e) {
-        log('썸네일 생성 실패: ' + (e && e.name) + ' ' + (e && e.message), 'warn');
+      var sceneDiff = 255;
+      if (prevGray && prevGray.length === n) {
+        var diffSum = 0;
+        for (var k = 0; k < n; k++) {
+          var df = gray[k] - prevGray[k];
+          diffSum += df < 0 ? -df : df;
+        }
+        sceneDiff = Math.round((diffSum / n) * 10) / 10;
       }
+      prevGray = gray;
+      lastSceneDiff = sceneDiff;
+      var sceneChanged = sceneDiff >= SCENE_DIFF_THRESHOLD;
 
       capCount++;
-      var now = new Date();
-      $('capCount').textContent = String(capCount);
-      $('lastCapAt').textContent = fmtClock(now);
-      $('lastBrightness').textContent = brightness.toFixed(1) + (brightness < 0.5 ? ' (검은 화면)' : '');
-      updateResolution();
 
-      addThumb(url, now, vw, vh, brightness);
-      log('캡처 #' + capCount + ' · ' + fmtClock(now) + ' · ' + vw + '×' + vh + ' · 밝기 ' + brightness.toFixed(1), brightness < 0.5 ? 'warn' : 'ok');
+      // 썸네일(toDataURL)·디버그 DOM 갱신은 개발자 진단 모드일 때만 (상용 모드 배터리·메모리 절약)
+      if (devMode) {
+        var url = '';
+        try {
+          var tw = 150;
+          var th = Math.max(1, Math.round(tw * vh / vw));
+          thumbCanvas.width = tw;
+          thumbCanvas.height = th;
+          thumbCtx.drawImage(capCanvas, 0, 0, tw, th);
+          url = thumbCanvas.toDataURL('image/jpeg', 0.65);
+        } catch (e) {
+          log('썸네일 생성 실패: ' + (e && e.name) + ' ' + (e && e.message), 'warn');
+        }
+        var now = new Date();
+        $('capCount').textContent = String(capCount);
+        $('lastCapAt').textContent = fmtClock(now);
+        $('lastBrightness').textContent = brightness.toFixed(1) + (brightness < 0.5 ? ' (검은 화면)' : '');
+        updateResolution();
+        addThumb(url, now, vw, vh, brightness);
+        log('캡처 #' + capCount + ' · ' + fmtClock(now) + ' · ' + vw + '×' + vh + ' · 밝기 ' + brightness.toFixed(1) + ' · 변화 ' + sceneDiff + (sceneChanged ? ' (변화 감지)' : ''), brightness < 0.5 ? 'warn' : 'ok');
+      }
 
-      // OCR (켜져 있고 worker 준비됐을 때만)
+      // OCR (켜져 있고 worker 준비됐을 때만) — 화면이 확실히 바뀌었거나 30초마다 1회 안전 확인
       if (ocrEnabled && ocrWorker && !ocrBusy) {
-        runOcrOnFrame(capCanvas);
+        if (sceneChanged || (nowMs - lastOcrAt) >= OCR_HEARTBEAT_MS) {
+          lastOcrAt = nowMs;
+          runOcrOnFrame(capCanvas);
+        }
       }
     } catch (e) {
       log('캡처 오류: ' + (e && e.name ? e.name + ' · ' : '') + (e && e.message ? e.message : String(e)), 'err');
@@ -1204,11 +1247,14 @@
   function startCaptureLoop() {
     stopCaptureLoop();
     captureTimer = setInterval(captureFrame, CAPTURE_INTERVAL_MS);
-    log('캡처 루프 시작 (2초 간격)');
+    log('캡처 루프 시작 (' + (CAPTURE_INTERVAL_MS / 1000) + '초 간격 · 화면 변화 감지 OCR)');
   }
 
   function cleanupStream() {
     stopCaptureLoop();
+    prevGray = null;
+    lastSceneDiff = 0;
+    lastOcrAt = 0;
     if (videoTrack) {
       try {
         videoTrack.removeEventListener('ended', onTrackEnded);
@@ -1248,7 +1294,7 @@
 
   function requestDisplayMedia() {
     if (!supported) return Promise.reject(new Error('unsupported'));
-    var opts = { video: { frameRate: { ideal: 5, max: 10 } }, audio: false };
+    var opts = { video: { frameRate: { ideal: 2, max: 5 } }, audio: false };
     return navigator.mediaDevices.getDisplayMedia(opts).catch(function (err) {
       if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) throw err;
       log('옵션 요청 거부됨 (' + (err && err.name) + ': ' + (err && err.message) + ') → 기본 옵션 { video: true } 으로 재시도', 'warn');
@@ -3978,6 +4024,14 @@
     parseCatalogDoc: parseCatalogDoc,
     cameraDecide: cameraDecide,
     compactText: compactText,
+    captureState: function () {
+      return {
+        intervalMs: CAPTURE_INTERVAL_MS, sceneThreshold: SCENE_DIFF_THRESHOLD, ocrHeartbeatMs: OCR_HEARTBEAT_MS,
+        lastSceneDiff: lastSceneDiff, lastOcrAt: lastOcrAt, prevGraySet: !!prevGray,
+        capCount: capCount, thumbs: thumbs.length, ocrCount: ocrCount,
+        logDomLines: logEl ? logEl.children.length : 0, logBufferLen: logBuffer.length
+      };
+    },
     rideState: function () {
       return {
         session: { active: rideSession.active, startedAt: rideSession.startedAt, savedMs: rideSession.savedMs },
