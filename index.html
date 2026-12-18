@@ -399,27 +399,6 @@
   .day-count { font-family: var(--font-rider); font-size: 15px; color: var(--ink-soft); }
   .day-count::after { content: "건"; }
 
-  /* ===== 오늘 수익 카드 · 플랫폼별 요약 (플랫폼별 정산과 같은 아이콘) ===== */
-  .day-platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 8px; }
-  .day-platforms:empty { display: none; }
-  .day-plat {
-    display: inline-flex; align-items: center; gap: 4px; min-width: 0;
-    font-size: 11px; font-weight: 700; color: var(--ink);
-    background: var(--surface-soft); border: 1px solid var(--track);
-    border-radius: 10px; padding: 4px 8px 4px 6px; line-height: 1.35;
-    font-variant-numeric: tabular-nums; white-space: nowrap;
-  }
-  .day-plat .plat-ic { width: 16px; height: 16px; vertical-align: 0; }
-  .day-plat .plat-name { font-weight: 800; }
-  .day-plat .day-plat-val { color: var(--ink-soft); font-weight: 700; }
-  .day-plat.is-baemin { background: var(--brand-light); border-color: transparent; }
-  .day-plat.is-baemin .plat-name { color: var(--brand-dark); }
-  .day-plat.is-coupang { background: #E7F2FE; border-color: transparent; }
-  .day-plat.is-coupang .plat-name { color: var(--call); }
-  .day-plat.is-etc { background: var(--track); border-color: transparent; color: var(--ink-soft); }
-  .day-plat.is-zero { opacity: 0.6; }
-  .day-plat.is-zero .plat-name { color: var(--ink-soft); }
-
   /* ===== 배달장부 월간 달력 (activity_ledger.xml · LedgerDayAdapter 기준) ===== */
   .cal-head { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
   button.cal-nav {
@@ -786,7 +765,6 @@
           <span class="day-income" id="ledgerTodayAmount">0원</span>
           <span class="day-count" id="ledgerTodayCount">0</span>
         </div>
-        <div id="dayPlatforms" class="day-platforms" aria-label="플랫폼별 수익"></div>
         <div class="day-cols">
           <div class="day-col"><div class="dc-val" id="dayHourly">-</div><div class="dc-lab">시급</div></div>
           <div class="dc-div"></div>
@@ -1078,22 +1056,6 @@
     el.appendChild(name);
     return name;
   }
-  // 고른 날짜의 기록을 플랫폼별로 나눈 건수·금액 (미션·수익 추가는 플랫폼이 없는 돈이라 빠짐)
-  function dayPlatformTotals(entries) {
-    var out = {
-      BAEMIN: { count: 0, amount: 0 },
-      COUPANG: { count: 0, amount: 0 },
-      ETC: { count: 0, amount: 0 }
-    };
-    (entries || []).forEach(function (e) {
-      if (e.kind === 'MISSION' || e.kind === 'REVENUE') return;
-      var p = normalizePlatform(e.platform);
-      out[p].count += deliveryCountOf(e);
-      out[p].amount += Math.max(0, Number(e.amount) || 0);
-    });
-    return out;
-  }
-
   // ============ 공통 로그 ============
   var logEl = $('log');
   var logCountEl = $('logCount');
@@ -2513,25 +2475,6 @@
     if (incomeLab) incomeLab.textContent = (sel === today) ? '오늘 수익' : '그날 수익';
     $('ledgerTodayCount').textContent = String(selDay.count);
     $('ledgerTodayAmount').textContent = fmtWon(selDay.amount);
-    // 오늘 수익 카드 — 플랫폼별 건수·금액을 아이콘과 함께
-    var dayPlatEl = $('dayPlatforms');
-    if (dayPlatEl) {
-      dayPlatEl.textContent = '';
-      var dayP = dayPlatformTotals(selDay.entries);
-      var showP = ledgerPlatform === 'ALL' ? ['BAEMIN', 'COUPANG'] : [ledgerPlatform];
-      if (ledgerPlatform === 'ALL' && dayP.ETC.count > 0) showP.push('ETC');
-      showP.forEach(function (p) {
-        var stat = dayP[p] || { count: 0, amount: 0 };
-        var item = document.createElement('span');
-        item.className = 'day-plat is-' + p.toLowerCase() + (stat.count > 0 ? '' : ' is-zero');
-        appendPlatformName(item, p, true);
-        var val = document.createElement('span');
-        val.className = 'day-plat-val';
-        val.textContent = stat.count + '건 · ' + fmtWon(stat.amount);
-        item.appendChild(val);
-        dayPlatEl.appendChild(item);
-      });
-    }
     var selRide = rideMsForDate(sel);
     $('dayHourly').textContent = fmtHourly(selDay.amount, selRide);
     $('dayPer').textContent = (selDay.count > 0 && selDay.amount > 0) ? fmtWon(Math.round(selDay.amount / selDay.count)) : '-';
