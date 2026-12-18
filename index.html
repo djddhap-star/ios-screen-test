@@ -1286,6 +1286,7 @@
     cleanupStream();
     // 스트림이 끝나면 운행 타이머도 종료하고 경과 시간을 저장합니다.
     if (rideSession.active) endRideSession('화면 공유 트랙 종료');
+    stopGeo();   // 운행 종료와 함께 GPS 위치 추적도 꺼서 배터리를 아낍니다.
     updateRideUI();
   }
   function onTrackMute() {
@@ -1310,6 +1311,10 @@
   startBtn.addEventListener('click', function () {
     // 운행 타이머는 화면 공유 가능 여부·권한 결과와 관계없이 '운행 시작'을 누르는 순간부터 셉니다.
     if (!rideSession.active) startRideSession('운행 시작 버튼');
+    // 운행 시작과 함께 GPS 위치 추적도 자동으로 켭니다. (이미 켜져 있으면 유지, 위치 권한이 거부돼도 화면 공유·타이머는 그대로 진행)
+    if (watchId === null) {
+      try { startGeo(); } catch (e) { log('[GPS] 자동 위치 추적 시작 실패: ' + (e && e.message ? e.message : String(e)), 'warn'); }
+    }
     if (stream) return;
     log('▶ 화면 공유 시작 요청');
     if (!supported) {
@@ -1374,6 +1379,7 @@
     cleanupStream();
     setTrackState('stopped');
     if (rideSession.active) endRideSession('운행 종료 버튼');
+    stopGeo();   // 운행 종료와 함께 GPS 위치 추적도 꺼서 배터리를 아낍니다.
     updateRideUI();
   });
 
@@ -3864,112 +3870,131 @@
     return (err.message || '알 수 없는 오류');
   }
 
-  $('geoStartBtn').addEventListener('click', function () {
+  // GPS 위치 추적 시작 — 운행 시작 버튼과 '📌 내 위치 켜기' 버튼이 함께 씁니다.
+  // 위치 권한 거부 등 오류는 비동기 오류 콜백에서 처리하므로 호출한 쪽(운행 시작)은 멈추지 않습니다.
+  function startGeo() {
     ensureAudio();
     if (!('geolocation' in navigator)) {
       log('[GPS] geolocation 미지원', 'err');
       toast('이 브라우저에서는 위치를 쓸 수 없어요', 2200);
-      return;
+      return false;
     }
     if (!window.isSecureContext) {
       log('[GPS] HTTPS가 아니면 위치 권한이 거부될 수 있습니다', 'warn');
     }
     ensureMap().catch(function () {});
-    if (watchId !== null) return;
+    if (watchId !== null) return false;
 
     $('geoStartBtn').disabled = true;
     $('geoStopBtn').disabled = false;
     log('[GPS] watchPosition 시작 (enableHighAccuracy=true)');
 
-    watchId = navigator.geolocation.watchPosition(function (pos) {
-      ensureAudio();
-      var c = pos.coords;
-      var nowMs = Date.now();
-      geoCount++;
-      var accuracyM = (typeof c.accuracy === 'number' && isFinite(c.accuracy)) ? c.accuracy : null;
+    try {
+      watchId = navigator.geolocation.watchPosition(function (pos) {
+        ensureAudio();
+        var c = pos.coords;
+        var nowMs = Date.now();
+        geoCount++;
+        var accuracyM = (typeof c.accuracy === 'number' && isFinite(c.accuracy)) ? c.accuracy : null;
 
-      var speedMps = (typeof c.speed === 'number' && isFinite(c.speed) && c.speed >= 0) ? c.speed : null;
-      var calcSpeed = null;
-      if (speedMps == null && lastGeoLat != null && lastGeoAt > 0) {
-        var dt = ((pos.timestamp || nowMs) - lastGeoAt) / 1000;
-        if (dt > 0.3) calcSpeed = distanceMeters(lastGeoLat, lastGeoLon, c.latitude, c.longitude) / dt;
-      }
-      var speedForDisplay = (speedMps != null) ? speedMps : calcSpeed;
-      var kmh = (speedForDisplay != null) ? speedForDisplay * 3.6 : null;
-      log('[GPS] 위치 수신 #' + geoCount + ' · ' + c.latitude.toFixed(5) + ',' + c.longitude.toFixed(5) +
-        ' · ±' + Math.round(accuracyM || 0) + 'm · ' + (kmh != null ? Math.round(kmh) + 'km/h' : '속도없음'), 'ok');
-
-      lastGeoLat = c.latitude;
-      lastGeoLon = c.longitude;
-      lastGeoAt = pos.timestamp || nowMs;
-
-      if (map && typeof naver !== 'undefined' && naver.maps) {
-        var latlng = new naver.maps.LatLng(c.latitude, c.longitude);
-        if (!marker) {
-          marker = new naver.maps.Marker({
-            position: latlng,
-            map: map,
-            icon: { content: '<div class="gps-dot"></div>', size: new naver.maps.Size(22, 22), anchor: new naver.maps.Point(11, 11) },
-            zIndex: 100
-          });
-        } else {
-          marker.setPosition(latlng);
+        var speedMps = (typeof c.speed === 'number' && isFinite(c.speed) && c.speed >= 0) ? c.speed : null;
+        var calcSpeed = null;
+        if (speedMps == null && lastGeoLat != null && lastGeoAt > 0) {
+          var dt = ((pos.timestamp || nowMs) - lastGeoAt) / 1000;
+          if (dt > 0.3) calcSpeed = distanceMeters(lastGeoLat, lastGeoLon, c.latitude, c.longitude) / dt;
         }
-        if (accuracyM != null) {
-          if (!accuracyCircle) {
-            accuracyCircle = new naver.maps.Circle({
-              map: map, center: latlng, radius: accuracyM,
-              strokeColor: '#3b82f6', strokeOpacity: 1, strokeWeight: 1,
-              fillColor: '#3b82f6', fillOpacity: 0.15, clickable: false
+        var speedForDisplay = (speedMps != null) ? speedMps : calcSpeed;
+        var kmh = (speedForDisplay != null) ? speedForDisplay * 3.6 : null;
+        log('[GPS] 위치 수신 #' + geoCount + ' · ' + c.latitude.toFixed(5) + ',' + c.longitude.toFixed(5) +
+          ' · ±' + Math.round(accuracyM || 0) + 'm · ' + (kmh != null ? Math.round(kmh) + 'km/h' : '속도없음'), 'ok');
+
+        lastGeoLat = c.latitude;
+        lastGeoLon = c.longitude;
+        lastGeoAt = pos.timestamp || nowMs;
+
+        if (map && typeof naver !== 'undefined' && naver.maps) {
+          var latlng = new naver.maps.LatLng(c.latitude, c.longitude);
+          if (!marker) {
+            marker = new naver.maps.Marker({
+              position: latlng,
+              map: map,
+              icon: { content: '<div class="gps-dot"></div>', size: new naver.maps.Size(22, 22), anchor: new naver.maps.Point(11, 11) },
+              zIndex: 100
             });
           } else {
-            accuracyCircle.setCenter(latlng);
-            accuracyCircle.setRadius(accuracyM);
+            marker.setPosition(latlng);
+          }
+          if (accuracyM != null) {
+            if (!accuracyCircle) {
+              accuracyCircle = new naver.maps.Circle({
+                map: map, center: latlng, radius: accuracyM,
+                strokeColor: '#3b82f6', strokeOpacity: 1, strokeWeight: 1,
+                fillColor: '#3b82f6', fillOpacity: 0.15, clickable: false
+              });
+            } else {
+              accuracyCircle.setCenter(latlng);
+              accuracyCircle.setRadius(accuracyM);
+            }
+          }
+          trailPoints.push(latlng);
+          if (trailPoints.length > 500) trailPoints.shift();
+          if (trail) trail.setPath(trailPoints.slice());
+
+          if (firstFix) {
+            firstFix = false;
+            map.morph(latlng, 16);
+            renderCameraMarkers();
+          } else {
+            map.panTo(latlng);
           }
         }
-        trailPoints.push(latlng);
-        if (trailPoints.length > 500) trailPoints.shift();
-        if (trail) trail.setPath(trailPoints.slice());
 
-        if (firstFix) {
-          firstFix = false;
-          map.morph(latlng, 16);
-          renderCameraMarkers();
-        } else {
-          map.panTo(latlng);
+        // 단속카메라 접근 판정 (반경 300m 후보 안에서 150m 알림)
+        try {
+          evaluateCameraAlerts(c.latitude, c.longitude, speedMps, accuracyM, nowMs);
+        } catch (e) {
+          log('[단속카메라] 판정 오류: ' + (e && e.message ? e.message : String(e)), 'err');
         }
-      }
-
-      // 단속카메라 접근 판정 (반경 300m 후보 안에서 150m 알림)
-      try {
-        evaluateCameraAlerts(c.latitude, c.longitude, speedMps, accuracyM, nowMs);
-      } catch (e) {
-        log('[단속카메라] 판정 오류: ' + (e && e.message ? e.message : String(e)), 'err');
-      }
-    }, function (err) {
-      var txt = geoErrorText(err);
-      log('[GPS] 위치 오류: ' + txt, 'err');
-      toast(err && err.code === 1 ? '위치 권한을 허용해 주세요' : '위치를 가져오지 못했어요 · 잠시 후 다시 시도해 주세요', 2400);
-      if (err && err.code === 1) {
-        if (watchId !== null) {
-          try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
-          watchId = null;
+      }, function (err) {
+        var txt = geoErrorText(err);
+        log('[GPS] 위치 오류: ' + txt, 'err');
+        toast(err && err.code === 1 ? '위치 권한을 허용해 주세요' : '위치를 가져오지 못했어요 · 잠시 후 다시 시도해 주세요', 2400);
+        if (err && err.code === 1) {
+          if (watchId !== null) {
+            try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+            watchId = null;
+          }
+          $('geoStartBtn').disabled = false;
+          $('geoStopBtn').disabled = true;
         }
-        $('geoStartBtn').disabled = false;
-        $('geoStopBtn').disabled = true;
-      }
-    }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 });
-  });
-
-  $('geoStopBtn').addEventListener('click', function () {
-    if (watchId !== null) {
-      try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+      }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 });
+    } catch (e) {
       watchId = null;
+      $('geoStartBtn').disabled = false;
+      $('geoStopBtn').disabled = true;
+      log('[GPS] watchPosition 시작 실패: ' + (e && e.message ? e.message : String(e)), 'err');
+      return false;
     }
+    return true;
+  }
+
+  // GPS 위치 추적 중지 — '위치 끄기' 버튼과 운행 종료 시 함께 씁니다.
+  function stopGeo() {
+    if (watchId === null) {
+      $('geoStartBtn').disabled = false;
+      $('geoStopBtn').disabled = true;
+      return false;
+    }
+    try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+    watchId = null;
     $('geoStartBtn').disabled = false;
     $('geoStopBtn').disabled = true;
     log('[GPS] 위치 추적 중지');
-  });
+    return true;
+  }
+
+  $('geoStartBtn').addEventListener('click', function () { startGeo(); });
+  $('geoStopBtn').addEventListener('click', function () { stopGeo(); });
 
   $('camReloadBtn').addEventListener('click', function () { loadCameras(); });
 
