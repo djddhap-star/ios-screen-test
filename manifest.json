@@ -1,7 +1,7 @@
 {
   "name": "콜다오",
   "short_name": "콜다오",
-  "description": "콜다오 iOS 웹앱 — 정산 자동인식 · 장부 · 단속카메라 지도",
+  "description": "콜다오 — 정산 자동인식 · 장부 · 단속카메라 지도",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",

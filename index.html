@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<title>콜다오 iOS 웹앱 · 정산 자동인식 · 단속카메라 지도</title>
+<title>콜다오 · 정산 자동인식 · 단속카메라 지도</title>
 <style>
   /* ===== 콜다오 v1.53 (baemin-rate-tracker) 색·모양 토큰 그대로 ===== */
   :root {
@@ -437,21 +437,15 @@
   .cal-cell:active:not(.future):not(.blank) { transform: scale(0.96); }
   .cal-foot { margin-top: 6px; text-align: center; font-size: 9.5px; color: var(--ink-soft); }
 
-  /* ===== 백업(JSON) 카드 ===== */
-  .backup-text {
-    width: 100%; min-height: 92px; resize: vertical;
-    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; line-height: 1.45;
-    background: var(--surface-soft); color: var(--ink); border: 1px solid var(--track);
-    border-radius: 14px; padding: 9px 10px;
-  }
-  .backup-text:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(42, 193, 188, 0.16); background: var(--white); }
-  .file-btn {
-    display: flex; align-items: center; justify-content: center; text-align: center;
-    font: inherit; font-weight: 700; font-size: 15px; line-height: 1.25;
-    border: 1px solid var(--track); border-radius: 14px; min-height: 48px; padding: 10px 8px;
-    background: var(--surface-soft); color: var(--brand-dark); cursor: pointer; touch-action: manipulation;
-  }
+  /* ===== 장부 폼 보조 ===== */
   button.btn.block { width: 100%; margin-top: 8px; }
+  .settings-reset-row { margin: 2px 0 18px; text-align: center; }
+  button.reset-link {
+    font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-soft);
+    background: transparent; border: none; min-height: 40px; padding: 10px 14px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button.reset-link:active { color: var(--reject); }
   .manual-target {
     margin: 0 0 6px; padding: 6px 8px; border-radius: 10px;
     background: var(--brand-light); color: var(--brand-dark);
@@ -476,31 +470,22 @@
     font-size: 15px; font-weight: 700; cursor: pointer;
   }
 
-  /* ===== 운행 정보 지도 (전체 폭 + 위에 얹는 요약 카드) ===== */
+  /* ===== 운행 정보 지도 (전체 폭 + 작은 플로팅 버튼) ===== */
   .map-stage { position: relative; margin: 0 -14px 6px; }
   #map { position: relative; z-index: 0; height: clamp(360px, 56vh, 540px); width: 100%; background: #E9F3F2; overflow: hidden; }
   .cam-info { font-family: var(--font-body); font-size: 12px; line-height: 1.5; color: var(--ink); padding: 2px 2px 1px; white-space: nowrap; }
-  .map-top-card {
-    position: absolute; left: 12px; right: 12px; top: 10px; z-index: 800;
-    background: var(--white); border: 1px solid var(--track); border-radius: 20px;
-    padding: 10px 14px; box-shadow: 0 2px 10px rgba(27, 43, 42, 0.08);
-    pointer-events: none;
-  }
-  .map-top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .map-speed { display: flex; align-items: baseline; gap: 5px; }
-  .map-speed #speedBig { font-family: var(--font-rider); font-size: 30px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .map-speed .unit { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
-  .map-sub { margin-top: 5px; font-size: 12px; font-weight: 700; color: var(--brand-dark); }
-  .map-top-hint { margin-top: 2px; font-size: 11px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .map-ctrl-row { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 800; display: flex; justify-content: flex-end; gap: 8px; }
+  .map-ctrl-row { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 800; display: flex; justify-content: flex-end; gap: 6px; pointer-events: none; }
   button.map-ctrl-btn {
-    font: inherit; font-weight: 700; font-size: 13px;
-    border: 1px solid var(--track); border-radius: 14px; height: 42px; padding: 0 14px;
+    pointer-events: auto;
+    font: inherit; font-weight: 700; font-size: 12.5px;
+    border: 1px solid var(--track); border-radius: 999px; height: 38px; padding: 0 13px;
     background: var(--white); color: var(--brand-dark);
     cursor: pointer; touch-action: manipulation;
-    box-shadow: 0 2px 8px rgba(27, 43, 42, 0.12);
+    box-shadow: 0 2px 8px rgba(27, 43, 42, 0.14);
   }
   button.map-ctrl-btn:disabled { opacity: 0.45; cursor: default; }
+  .gps-summary { padding: 12px 13px; }
+  .gps-summary .day-cols { margin-top: 2px; }
   .map-note { font-size: 10.5px; color: var(--ink-soft); margin: 0; text-align: right; padding: 0 2px; }
   .map-note a { color: var(--brand-dark); }
 
@@ -760,36 +745,28 @@
 
       <div class="map-stage">
         <div id="map"></div>
-        <div class="map-top-card">
-          <div class="map-top-row">
-            <div class="map-speed"><span id="speedBig">0</span><span class="unit">km/h</span></div>
-            <span id="geoStatus"><span class="badge gray">대기</span></span>
-          </div>
-          <div class="map-sub">🚨 단속카메라 <span id="camPill">-</span> · 후면 150m 접근 시 알림</div>
-          <div class="map-top-hint">"📍 내 위치 켜기"를 누르면 현재 위치와 속도가 표시돼요</div>
-        </div>
         <div class="map-ctrl-row">
           <button id="geoStartBtn" class="map-ctrl-btn" type="button">📍 내 위치 켜기</button>
           <button id="geoStopBtn" class="map-ctrl-btn" type="button" disabled>위치 끄기</button>
         </div>
       </div>
       <div class="map-note">지도 © <a href="https://map.naver.com" target="_blank" rel="noopener">NAVER</a></div>
-      <p class="hint" id="mapNote">"내 위치 켜기"를 누르면 사파리가 위치 권한을 묻습니다. 허용하면 현재 위치(파란 점)와 속도(km/h), 콜다오 단속카메라(빨간 점)가 지도에 표시됩니다.</p>
+      <p class="hint" id="mapNote">"내 위치 켜기"를 누르면 현재 위치(파란 점)와 단속카메라(빨간 점)가 지도에 표시돼요.</p>
 
-      <div class="card" style="margin-top:10px">
-        <h2>📡 내 위치 · 속도</h2>
-        <div class="kv"><span class="k">위도, 경도</span><span class="v" id="geoCoord">-</span></div>
-        <div class="kv"><span class="k">정확도</span><span class="v" id="geoAccuracy">-</span></div>
-        <div class="kv"><span class="k">속도 / 방향</span><span class="v" id="geoSpeed">-</span></div>
-        <div class="kv"><span class="k">마지막 갱신</span><span class="v" id="geoTime">-</span></div>
-        <div class="kv"><span class="k">수신 횟수</span><span class="v" id="geoCount">0</span></div>
-        <div class="kv"><span class="k">에러</span><span class="v" id="geoError">-</span></div>
+      <div class="card gps-summary" style="margin-top:8px">
+        <div class="day-cols">
+          <div class="day-col"><div class="dc-val" id="gpsTodayCount">0건</div><div class="dc-lab">오늘 완료</div></div>
+          <div class="dc-div"></div>
+          <div class="day-col"><div class="dc-val" id="gpsTodayRide">0분</div><div class="dc-lab">운행시간</div></div>
+          <div class="dc-div"></div>
+          <div class="day-col"><div class="dc-val" id="gpsTodayAmount">0원</div><div class="dc-lab">총 수익</div></div>
+        </div>
       </div>
 
       <div class="card">
         <h2>🚨 콜다오 단속카메라</h2>
-        <div class="kv"><span class="k">불러오기</span><span class="v" id="camStatus"><span class="badge wait">불러오는 중…</span></span></div>
-        <div class="kv"><span class="k">데이터</span><span class="v" id="camMeta">-</span></div>
+        <div class="kv"><span class="k">카메라 상태</span><span class="v" id="camStatus"><span class="badge wait">불러오는 중…</span></span></div>
+        <div class="kv"><span class="k">업데이트</span><span class="v" id="camMeta">-</span></div>
         <div class="kv"><span class="k">알림 규칙</span><span class="v">후면 · 150m · 다가갈 때 1회</span></div>
         <div class="switch-row">
           <span class="switch-label">단속카메라 알림 소리<small>후면 단속카메라 150m 접근 시 삐-삐</small></span>
@@ -799,14 +776,14 @@
           </label>
         </div>
         <div class="btn-row">
-          <button id="camReloadBtn" class="btn btn-secondary" type="button">카메라 다시 불러오기</button>
-          <button id="camFitBtn" class="btn btn-ghost" type="button">전체 카메라 보기</button>
+          <button id="camFitBtn" class="btn btn-secondary" type="button">전체 카메라 보기</button>
+          <button id="camReloadBtn" class="btn btn-ghost" type="button">🔄 새로고침</button>
         </div>
         <div id="nearList" class="near-list"><div class="empty-note">위치를 켜면 근처 단속카메라를 거리순으로 보여줘요.</div></div>
       </div>
     </section>
 
-    <!-- ===================== TAB 4: 설정 (계정 · 정산 자동 인식 · 장부 백업) ===================== -->
+    <!-- ===================== TAB 4: 설정 (계정 · 정산 자동 인식 · 내 기기 기록) ===================== -->
     <section id="tab-settings" class="tab-panel" hidden>
 
       <div class="card">
@@ -870,21 +847,8 @@
         <div id="detectBox" class="detect-box">아직 감지된 정산이 없습니다. 배민커넥트·쿠팡이츠에서 <b>배달완료</b> 화면이 뜨면 금액을 읽어 자동으로 기록해요.</div>
       </div>
 
-      <div class="card">
-        <h2>💾 장부 백업 (JSON 가져오기 / 내보내기)</h2>
-        <p class="hint" style="margin-top:0">장부를 JSON(<code>{ "2026-12-01": { "pays": […], "m": 120 } }</code> · <code>m</code>은 운행 분)으로 내보내고, 붙여넣거나 파일로 골라 현재 장부에 합칩니다. 예전 <code>{ "2026-12-01": [pays…] }</code> 배열 형식도 그대로 읽고, 이미 있는 기록은 건너뛰어요.</p>
-        <textarea id="backupText" class="backup-text" rows="4" placeholder='{"2026-12-01": [{"a": 3000, "t": 1764572400000, "k": "AUTO", "m": "배달료"}]}' aria-label="백업 JSON"></textarea>
-        <div class="btn-row">
-          <button id="backupImportBtn" class="btn btn-primary" type="button">📋 붙여넣은 JSON 합치기</button>
-          <button id="backupExportBtn" class="btn btn-secondary" type="button">⬇️ JSON 내보내기</button>
-        </div>
-        <div class="btn-row">
-          <label class="file-btn" for="backupFile">📂 파일 선택 (JSON)</label>
-          <input id="backupFile" type="file" accept=".json,application/json,text/plain" hidden>
-          <button id="backupClearBtn" class="btn btn-ghost" type="button">텍스트 비우기</button>
-        </div>
-        <div id="backupMsg" class="auth-msg ok" aria-live="polite"></div>
-        <button id="ledgerClearBtn" class="btn btn-danger block" type="button">📱 내 기기 기록 비우기</button>
+      <div class="settings-reset-row">
+        <button id="ledgerClearBtn" class="reset-link" type="button">내 기기 기록 초기화</button>
       </div>
     </section>
   </main>
@@ -936,6 +900,7 @@
   var LEGACY_KEY = 'coldao_screen_test_ledger_v1';
   var PENDING_KEY = 'coldao_ios_pending_v1';
   var DEDUPE_KEY = 'coldao_ios_dedupe_v1';
+  var PREFS_KEY = 'coldao_ios_prefs_v1';
 
   function $(id) { return document.getElementById(id); }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -1044,6 +1009,7 @@
       panels[k].hidden = (k !== name);
     });
     if (name === 'gps') {
+      updateGpsSummary();
       ensureMap().then(function (map) {
         if (map && map.autoResize) setTimeout(function () { map.autoResize(); }, 60);
       }).catch(function () {});
@@ -1110,7 +1076,7 @@
     ' · DPR ' + (window.devicePixelRatio || 1) + ' · ' + window.innerWidth + '×' + window.innerHeight;
   $('ua').textContent = navigator.userAgent;
 
-  log('콜다오 iOS 웹앱 로드 · getDisplayMedia ' + (supported ? '지원됨' : '미지원'), supported ? 'ok' : 'err');
+  log('콜다오 로드 · getDisplayMedia ' + (supported ? '지원됨' : '미지원'), supported ? 'ok' : 'err');
   log('UA: ' + navigator.userAgent);
   log('screen ' + window.screen.width + '×' + window.screen.height + ' · DPR ' + (window.devicePixelRatio || 1) + ' · viewport ' + window.innerWidth + '×' + window.innerHeight);
 
@@ -1848,7 +1814,18 @@
   function updateHeroRideLine() {
     var el = $('heroRideLine');
     if (!el) return;
-    el.textContent = '⏱️ 오늘 운행 ' + fmtRideDuration(rideMsForDate(dateKey()));
+    var txt = fmtRideDuration(rideMsForDate(dateKey()));
+    el.textContent = '⏱️ 오늘 운행 ' + txt;
+    var gr = $('gpsTodayRide');
+    if (gr) gr.textContent = txt;
+  }
+  function updateGpsSummary() {
+    var gc = $('gpsTodayCount'), gr = $('gpsTodayRide'), ga = $('gpsTodayAmount');
+    if (!gc || !gr || !ga) return;
+    var s = summary();
+    gc.textContent = s.todayCount + '건';
+    gr.textContent = fmtRideDuration(rideMsForDate(dateKey()));
+    ga.textContent = fmtWon(s.todayAmount);
   }
   function updateRideUI() {
     var riding = !!rideSession.active;
@@ -1967,6 +1944,7 @@
     var n = parseInt(String(raw).replace(/[^0-9]/g, ''), 10);
     monthlyGoal = (isFinite(n) && n > 0) ? n : 0;
     try { localStorage.setItem(GOAL_KEY, String(monthlyGoal)); } catch (e) {}
+    setPref('goal', monthlyGoal);
     renderLedger();
     log('🎯 목표 금액 ' + (monthlyGoal > 0 ? fmtWon(monthlyGoal) : '해제'), 'info');
   }
@@ -2139,6 +2117,7 @@
     // 홈 탭의 오늘 수익 (항상 오늘 기준, 전체 기록)
     $('todayCount').textContent = String(s.todayCount);
     $('todayAmount').textContent = fmtWon(s.todayAmount);
+    updateGpsSummary();
     updateHeroRideLine();
 
     // ① 이번 달 운행내역 카드
@@ -2440,6 +2419,7 @@
       log('☁️ Firestore 장부 불러옴 · ' + Object.keys(days).length + '일 · ' + cloudEntries().length + '건', 'ok');
       updateAuthUI();
       renderLedger();
+      loadCloudPrefs();
     }).catch(function (err) {
       cloud.syncing = false;
       cloud.status = 'error';
@@ -2823,317 +2803,6 @@
   });
 
   // ============================================================================
-  // 백업(JSON) 내보내기 / 가져오기 — { "YYYY-MM-DD": [pays…] } 또는 pays 배열을 받아 합칩니다.
-  // ============================================================================
-  function setBackupMsg(text, ok) {
-    var el = $('backupMsg');
-    if (!el) return;
-    el.textContent = text || '';
-    el.className = 'auth-msg' + (ok ? ' ok' : '');
-  }
-
-  // 내보내기 모양: { "YYYY-MM-DD": { "pays": [pays…], "m": 운행 분 } }
-  // 가져오기는 예전 단순 배열 { "YYYY-MM-DD": [pays…] } 도 그대로 받습니다.
-  function ledgerExportObject() {
-    var paysByDate = {};
-    var dates = {};
-    allEntries().forEach(function (e) {
-      var d = String(e.date || '');
-      if (!d) return;
-      if (!paysByDate[d]) paysByDate[d] = [];
-      paysByDate[d].push(payFromEntry(e));
-      dates[d] = 1;
-    });
-    Object.keys(localRideDays || {}).forEach(function (d) { if (Number(localRideDays[d]) > 0) dates[d] = 1; });
-    if (cloud.signedIn) {
-      Object.keys(cloud.days || {}).forEach(function (d) { if (cloudRideMs(d) > 0) dates[d] = 1; });
-    }
-    pendingRide.forEach(function (p) { if (p && p.uid === cloud.uid && p.date) dates[p.date] = 1; });
-    if (rideSession.active) dates[dateKey()] = 1;
-    var out = {};
-    Object.keys(dates).sort().forEach(function (d) {
-      var arr = paysByDate[d] || [];
-      arr.sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
-      var mins = Math.floor(rideMsForDate(d) / 60000);
-      if (!arr.length && mins <= 0) return;
-      out[d] = { pays: arr, m: mins };
-    });
-    return out;
-  }
-
-  function middayMs(date) {
-    var p = String(date).split('-');
-    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0).getTime();
-  }
-
-  // 여러 모양의 백업 JSON을 [{date, pay}] 로 풀어 줍니다.
-  function collectImportPays(text) {
-    var src = String(text || '').trim();
-    if (!src) throw new Error('가져올 JSON 텍스트가 비어 있어요');
-    var obj;
-    try { obj = JSON.parse(src); }
-    catch (e) { throw new Error('JSON 형식이 아니에요 · ' + (e && e.message ? e.message : String(e))); }
-    var out = [];
-    var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-    function pushOne(entry, dateHint) {
-      if (entry == null) return;
-      if (typeof entry === 'number') {
-        if (!DATE_RE.test(dateHint)) return;
-        var t0 = middayMs(dateHint);
-        out.push({ date: dateHint, pay: { i: 'imp-' + dateHint + '-' + out.length, t: t0, a: Math.round(entry), k: 'MANUAL', m: '가져오기', c: 1, n: 1, l: 0 } });
-        return;
-      }
-      if (typeof entry !== 'object') return;
-      var date = String(entry.date || entry.d || dateHint || '').slice(0, 10);
-      if (!DATE_RE.test(date)) return;
-      var amount = Number(entry.a != null ? entry.a : (entry.amount != null ? entry.amount : entry.fee));
-      if (!isFinite(amount)) return;
-      var t = Number(entry.t != null ? entry.t : entry.at);
-      if (!isFinite(t) || t <= 0) t = middayMs(date);
-      var kindRaw = String(entry.k || entry.kind || 'AUTO').toUpperCase();
-      var kind = (kindRaw === 'MANUAL' || kindRaw === 'DEFAULT') ? kindRaw : 'AUTO';
-      if (entry.source === 'OCR') kind = 'AUTO';
-      var count = Math.max(1, Math.min(20, Math.round(Number(entry.c != null ? entry.c : entry.count) || 1)));
-      var accepts = Math.max(0, Math.round(Number(entry.n != null ? entry.n : entry.accepts) || count));
-      var memo = String(entry.m != null ? entry.m : (entry.memo != null ? entry.memo : (entry.note != null ? entry.note : '가져오기'))).trim().slice(0, 40);
-      var pay = {
-        i: String(entry.i || entry.id || ('imp-' + date + '-' + out.length + '-' + t)),
-        t: t,
-        a: Math.max(0, Math.round(amount)),
-        k: kind,
-        m: memo,
-        c: count,
-        n: accepts,
-        l: Number(entry.l != null ? entry.l : entry.linkAt) || 0
-      };
-      var pl = String(entry.p || entry.platform || '').toUpperCase();
-      if (pl === 'COUPANG' || pl === 'ETC') pay.p = pl;
-      out.push({ date: date, pay: pay });
-    }
-    function addDayArray(date, arr) {
-      if (!DATE_RE.test(String(date || '')) || !Array.isArray(arr)) return;
-      arr.forEach(function (e) { pushOne(e, String(date)); });
-    }
-
-    if (Array.isArray(obj)) {
-      obj.forEach(function (e) {
-        if (e && typeof e === 'object' && Array.isArray(e.pays)) {
-          addDayArray(String(e.date || e.d || '').slice(0, 10), e.pays);
-        } else if (e && typeof e === 'object') {
-          pushOne(e, String(e.date || e.d || '').slice(0, 10));
-        }
-      });
-    } else if (obj && typeof obj === 'object') {
-      if (Array.isArray(obj.pays)) {
-        var topDate = String(obj.date || '').slice(0, 10);
-        obj.pays.forEach(function (e) {
-          pushOne(e, String((e && (e.date || e.d)) || topDate).slice(0, 10));
-        });
-      } else if (obj.days && typeof obj.days === 'object') {
-        Object.keys(obj.days).forEach(function (d) {
-          var v = obj.days[d];
-          var j = (v && v.json) ? v.json : v;
-          if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { j = null; } }
-          if (j && Array.isArray(j.pays)) addDayArray(d.slice(0, 10), j.pays);
-          else if (Array.isArray(j)) addDayArray(d.slice(0, 10), j);
-        });
-      } else {
-        Object.keys(obj).forEach(function (k) {
-          if (!DATE_RE.test(k)) return;
-          var v = obj[k];
-          if (Array.isArray(v)) { addDayArray(k, v); return; }
-          if (v && typeof v === 'object') {
-            if (Array.isArray(v.pays)) addDayArray(k, v.pays);
-            else if (v.json) {
-              var j = v.json;
-              if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { j = null; } }
-              if (j && Array.isArray(j.pays)) addDayArray(k, j.pays);
-            }
-          }
-        });
-      }
-    }
-    return out;
-  }
-
-  // 백업 JSON에서 날짜별 운행 분(m)을 모읍니다. (단위: 분)
-  //  - { "2026-12-01": { "pays": [...], "m": 120 } }  ← 이 웹앱 내보내기 (m = 분)
-  //  - { "days": { "2026-12-01": { "json": { "day": { "m": 7200000 } } } } }  ← Firestore 덤프 (day.m = ms)
-  //  - { "rideMinutes": { "2026-12-01": 120 } }
-  function collectImportRides(text) {
-    var out = {};
-    var src = String(text || '').trim();
-    if (!src) return out;
-    var obj;
-    try { obj = JSON.parse(src); } catch (e) { return out; }
-    var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-    function putMin(date, minutes) {
-      var d = String(date || '').slice(0, 10);
-      var n = Math.round(Number(minutes));
-      if (!DATE_RE.test(d) || !isFinite(n) || n <= 0) return;
-      if (!out[d] || n > out[d]) out[d] = n;
-    }
-    function putMs(date, ms) {
-      var n = Number(ms);
-      if (!isFinite(n) || n <= 0) return;
-      putMin(date, Math.floor(n / 60000));
-    }
-    function fromJson(date, j) {
-      if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { j = null; } }
-      if (!j || typeof j !== 'object') return;
-      if (j.day && typeof j.day === 'object') putMs(date, j.day.m);   // Firestore day json: day.m = ms
-      if (typeof j.m === 'number' && !j.day) putMin(date, j.m);       // 날짜별 m = 분
-    }
-    function fromValue(date, v) {
-      if (Array.isArray(v) || !v || typeof v !== 'object') return;
-      if (v.json) fromJson(date, v.json);
-      if (v.day && typeof v.day === 'object') putMs(date, v.day.m);
-      if (typeof v.m === 'number' && !v.day) putMin(date, v.m);
-    }
-    if (Array.isArray(obj)) {
-      obj.forEach(function (e) { if (e && typeof e === 'object') fromValue(String(e.date || e.d || '').slice(0, 10), e); });
-      return out;
-    }
-    if (!obj || typeof obj !== 'object') return out;
-    if (obj.days && typeof obj.days === 'object') {
-      Object.keys(obj.days).forEach(function (d) { fromValue(d, obj.days[d]); });
-    }
-    if (obj.rideMinutes && typeof obj.rideMinutes === 'object') {
-      Object.keys(obj.rideMinutes).forEach(function (d) { putMin(d, obj.rideMinutes[d]); });
-    }
-    Object.keys(obj).forEach(function (k) {
-      if (DATE_RE.test(k)) fromValue(k, obj[k]);
-    });
-    return out;
-  }
-
-  function importLedgerJson(text) {
-    var items;
-    var rides;
-    try {
-      items = collectImportPays(text);
-      rides = collectImportRides(text);
-    } catch (e) {
-      setBackupMsg('❌ ' + (e && e.message ? e.message : String(e)), false);
-      log('💾 백업 가져오기 실패 · ' + (e && e.message ? e.message : String(e)), 'err');
-      return false;
-    }
-    var rideDates = Object.keys(rides);
-    if (!items.length && !rideDates.length) {
-      setBackupMsg('❌ 합칠 기록을 찾지 못했어요. { "2026-12-01": [pays…] } 또는 { "2026-12-01": { "pays": […], "m": 120 } } 형식인지 확인해 주세요', false);
-      return false;
-    }
-    var existingId = {};
-    var existingSig = {};
-    allEntries().forEach(function (e) {
-      existingId[e.date + '|' + e.id] = true;
-      existingSig[e.date + '|' + (e.at || 0) + '|' + (e.amount || 0) + '|' + (e.memo || '') + '|' + deliveryCountOf(e)] = true;
-    });
-    var added = 0, skipped = 0;
-    var newLocal = [];
-    var useCloud = cloud.signedIn && !!fb;
-    items.forEach(function (it) {
-      var idKey = it.date + '|' + it.pay.i;
-      var sig = it.date + '|' + (it.pay.t || 0) + '|' + (it.pay.a || 0) + '|' + (it.pay.m || '') + '|' + (it.pay.c || 1);
-      if (existingId[idKey] || existingSig[sig]) { skipped++; return; }
-      existingId[idKey] = true;
-      existingSig[sig] = true;
-      added++;
-      if (useCloud) {
-        pendingEntries.push({ uid: cloud.uid, date: it.date, pay: it.pay });
-      } else {
-        newLocal.push(normalizeLocalEntry({
-          id: it.pay.i, date: it.date, at: it.pay.t, amount: it.pay.a, kind: it.pay.k,
-          memo: it.pay.m, count: it.pay.c, accepts: it.pay.n, linkAt: it.pay.l, platform: it.pay.p || 'BAEMIN'
-        }));
-      }
-    });
-    if (useCloud) {
-      savePending();
-      flushPending();
-    } else if (newLocal.length) {
-      localEntries = newLocal.concat(localEntries);
-      if (localEntries.length > 4000) localEntries.length = 4000;
-      saveLocal();
-    }
-    // 운행 시간(분) — 백업에 있는 날짜만, 지금 값보다 클 때만 반영(이미 있는 기록을 줄이지 않음)
-    var rideApplied = 0;
-    rideDates.forEach(function (d) {
-      var haveMin = Math.floor(rideMsForDate(d) / 60000);
-      if (rides[d] > haveMin) {
-        setDayRideMillis(d, rides[d] * 60000, true);
-        rideApplied++;
-      }
-    });
-    var msg = '✅ ' + added + '건 합침' + (skipped ? ' · 이미 있는 ' + skipped + '건은 건너뜀' : '') + (rideApplied ? ' · 운행 시간 ' + rideApplied + '일 반영' : '') + (useCloud ? ' · 계정에 저장 중' : ' · 내 기기에 저장');
-    setBackupMsg(msg, true);
-    toast(msg, 2400);
-    log('💾 백업 가져오기 · ' + msg, 'ok');
-    renderLedger();
-    return true;
-  }
-
-  function exportLedgerJson() {
-    var obj = ledgerExportObject();
-    var days = Object.keys(obj).length;
-    var count = 0, rideDays = 0;
-    Object.keys(obj).forEach(function (d) {
-      var v = obj[d];
-      if (Array.isArray(v)) count += v.length;
-      else if (v && typeof v === 'object') {
-        if (Array.isArray(v.pays)) count += v.pays.length;
-        if (Number(v.m) > 0) rideDays++;
-      }
-    });
-    if (!days) {
-      setBackupMsg('내보낼 장부 기록이 없어요', false);
-      return;
-    }
-    var text = JSON.stringify(obj, null, 2);
-    $('backupText').value = text;
-    try {
-      var blob = new Blob([text], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'coldao-ledger-' + dateKey() + '.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    } catch (e) {
-      log('💾 파일 저장 실패(텍스트로 복사 가능) · ' + (e && e.message ? e.message : String(e)), 'warn');
-    }
-    var msg = '✅ ' + days + '일 · ' + count + '건' + (rideDays ? ' · 운행 시간 ' + rideDays + '일' : '') + '을 JSON으로 내보냈어요 (파일 저장 + 아래 텍스트 복사 가능)';
-    setBackupMsg(msg, true);
-    log('💾 백업 내보내기 · ' + days + '일 · ' + count + '건', 'ok');
-  }
-
-  $('backupExportBtn').addEventListener('click', exportLedgerJson);
-  $('backupImportBtn').addEventListener('click', function () { importLedgerJson($('backupText').value); });
-  $('backupClearBtn').addEventListener('click', function () {
-    $('backupText').value = '';
-    setBackupMsg('', true);
-  });
-  $('backupFile').addEventListener('change', function (e) {
-    var f = e.target.files && e.target.files[0];
-    if (!f) return;
-    var reader = new FileReader();
-    reader.onload = function () {
-      var text = String(reader.result || '');
-      $('backupText').value = text;
-      importLedgerJson(text);
-      e.target.value = '';
-    };
-    reader.onerror = function () {
-      setBackupMsg('❌ 파일을 읽지 못했어요', false);
-      e.target.value = '';
-    };
-    reader.readAsText(f);
-  });
-
-  // ============================================================================
   // OCR (Tesseract.js) + 정산 자동 인식 파싱
   //   파싱 규칙은 안드로이드 콜다오 v1.53 FeeParser.kt · JudgeCore.kt 를 그대로 옮겼습니다.
   // ============================================================================
@@ -3241,16 +2910,132 @@
   ocrToggle.addEventListener('change', function () {
     if (ocrToggle.checked) {
       ocrEnabled = true;
+      setPref('ocr', true);
       log('정산 자동 인식 켜짐');
       initOcr().then(function () {
         log('OCR 준비됨 · 다음 캡처부터 배달완료·금액을 읽습니다', 'ok');
       }).catch(function () {});
     } else {
       ocrEnabled = false;
+      setPref('ocr', false);
       setOcrStatusBadge(ocrWorker ? '꺼짐 (대기)' : '꺼짐', 'gray');
       log('정산 자동 인식 꺼짐');
     }
   });
+
+  // ============================================================================
+  // 사용자 설정 저장·복원
+  //   - 이 기기: localStorage coldao_ios_prefs_v1 { sound, ocr, goal, updatedAt }
+  //   - 로그인: Firestore users/{uid}.iosPrefs (안드로이드 settings 필드와 분리한 하위 키)
+  //     사파리와 홈 화면 바로가기(Standalone)처럼 저장소가 따로인 화면끼리도
+  //     같은 계정으로 로그인하면 설정이 이어집니다.
+  // ============================================================================
+  var prefs = { sound: true, ocr: false, goal: 0, updatedAt: 0 };
+
+  function loadPrefs() {
+    var out = { sound: true, ocr: false, goal: 0, updatedAt: 0 };
+    try {
+      var obj = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+      if (obj && typeof obj === 'object') {
+        if (typeof obj.sound === 'boolean') out.sound = obj.sound;
+        if (typeof obj.ocr === 'boolean') out.ocr = obj.ocr;
+        var g = Number(obj.goal);
+        if (isFinite(g) && g > 0) out.goal = g;
+        out.updatedAt = Number(obj.updatedAt) || 0;
+      }
+    } catch (e) {}
+    // 예전에 따로 저장해 둔 목표 금액이 있으면 옮겨옵니다.
+    if (!out.updatedAt) {
+      try {
+        var oldGoal = parseInt(localStorage.getItem(GOAL_KEY) || '0', 10);
+        if (isFinite(oldGoal) && oldGoal > 0) out.goal = oldGoal;
+      } catch (e) {}
+    }
+    prefs = out;
+  }
+
+  function savePrefs(bump) {
+    if (bump !== false) prefs.updatedAt = Date.now();
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+  }
+
+  function applyPrefsToUI() {
+    soundEnabled = prefs.sound !== false;
+    var st = $('camSoundToggle');
+    if (st) st.checked = soundEnabled;
+    monthlyGoal = prefs.goal > 0 ? prefs.goal : 0;
+    try { localStorage.setItem(GOAL_KEY, String(monthlyGoal)); } catch (e) {}
+    if (prefs.ocr && !ocrEnabled) {
+      ocrEnabled = true;
+      ocrToggle.checked = true;
+      initOcr().then(function () {
+        log('저장된 설정 복원 · 정산 자동 인식 준비됨', 'ok');
+      }).catch(function () {});
+    } else if (!prefs.ocr && ocrEnabled) {
+      ocrEnabled = false;
+      ocrToggle.checked = false;
+    } else if (ocrToggle) {
+      ocrToggle.checked = !!prefs.ocr;
+    }
+  }
+
+  function setPref(key, value) {
+    prefs[key] = value;
+    savePrefs(true);
+    pushPrefsToCloud();
+  }
+
+  function pushPrefsToCloud() {
+    if (!cloud.signedIn || !fb || !cloud.uid) return;
+    var fsMod = fb.fsMod;
+    try {
+      fsMod.setDoc(fsMod.doc(fb.db, 'users', cloud.uid), {
+        iosPrefs: {
+          sound: prefs.sound !== false,
+          ocr: !!prefs.ocr,
+          goal: prefs.goal > 0 ? prefs.goal : 0,
+          updatedAt: prefs.updatedAt || Date.now()
+        }
+      }, { merge: true }).catch(function (err) {
+        log('☁️ 설정 저장 실패 · ' + errText(err), 'warn');
+      });
+    } catch (e) {}
+  }
+
+  function loadCloudPrefs() {
+    if (!cloud.signedIn || !fb || !cloud.uid) return Promise.resolve();
+    var fsMod = fb.fsMod;
+    return fsMod.getDoc(fsMod.doc(fb.db, 'users', cloud.uid)).then(function (docSnap) {
+      if (!docSnap.exists()) {
+        if (prefs.updatedAt > 0) pushPrefsToCloud();
+        return;
+      }
+      var data = docSnap.data() || {};
+      var p = data.iosPrefs;
+      if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { p = null; } }
+      if (!p || typeof p !== 'object') {
+        if (prefs.updatedAt > 0) pushPrefsToCloud();
+        return;
+      }
+      var cloudAt = Number(p.updatedAt) || 0;
+      if (cloudAt > prefs.updatedAt || prefs.updatedAt === 0) {
+        prefs = {
+          sound: (typeof p.sound === 'boolean') ? p.sound : true,
+          ocr: !!p.ocr,
+          goal: Math.max(0, Math.round(Number(p.goal) || 0)),
+          updatedAt: cloudAt || prefs.updatedAt
+        };
+        savePrefs(false);
+        applyPrefsToUI();
+        renderLedger();
+        log('☁️ 계정 설정 복원 · 소리 ' + (prefs.sound ? '켬' : '끔') + ' · 자동 인식 ' + (prefs.ocr ? '켬' : '끔'), 'ok');
+      } else if (prefs.updatedAt > cloudAt) {
+        pushPrefsToCloud();
+      }
+    }).catch(function (err) {
+      log('☁️ 설정 불러오기 실패 · ' + errText(err), 'warn');
+    });
+  }
 
   // ---- 화면 글자 비교용: 소문자 · 공백/가운데점 제거 (JudgeText.flatten 과 같음) ----
   function compactText(raw) {
@@ -3676,8 +3461,6 @@
     $('camMeta').textContent = cameras.length
       ? ('v' + (camMeta.version == null ? '-' : camMeta.version) + ' · ' + (camMeta.updatedAt || '갱신 시각 없음') + ' · ' + fmtDateTime(camMeta.loadedAt))
       : '-';
-    var cp = $('camPill');
-    if (cp) cp.textContent = cameras.length ? (cameras.length + '건') : '-';
   }
 
   function loadCameras() {
@@ -3822,6 +3605,7 @@
 
   $('camSoundToggle').addEventListener('change', function () {
     soundEnabled = !!$('camSoundToggle').checked;
+    setPref('sound', soundEnabled);
     if (soundEnabled) ensureAudio();
     log('단속카메라 알림 소리 ' + (soundEnabled ? '켬' : '끔'));
   });
@@ -3970,9 +3754,8 @@
   $('geoStartBtn').addEventListener('click', function () {
     ensureAudio();
     if (!('geolocation' in navigator)) {
-      $('geoStatus').innerHTML = '<span class="badge no">미지원</span>';
-      $('geoError').textContent = 'navigator.geolocation 없음';
       log('[GPS] geolocation 미지원', 'err');
+      toast('이 브라우저에서는 위치를 쓸 수 없어요', 2200);
       return;
     }
     if (!window.isSecureContext) {
@@ -3983,8 +3766,6 @@
 
     $('geoStartBtn').disabled = true;
     $('geoStopBtn').disabled = false;
-    $('geoError').textContent = '-';
-    $('geoStatus').innerHTML = '<span class="badge wait">권한 요청/수신 대기…</span>';
     log('[GPS] watchPosition 시작 (enableHighAccuracy=true)');
 
     watchId = navigator.geolocation.watchPosition(function (pos) {
@@ -3992,10 +3773,7 @@
       var c = pos.coords;
       var nowMs = Date.now();
       geoCount++;
-      $('geoCount').textContent = String(geoCount);
-      $('geoCoord').textContent = c.latitude.toFixed(6) + ', ' + c.longitude.toFixed(6);
       var accuracyM = (typeof c.accuracy === 'number' && isFinite(c.accuracy)) ? c.accuracy : null;
-      $('geoAccuracy').textContent = (accuracyM != null ? '±' + Math.round(accuracyM) + 'm' : '-');
 
       var speedMps = (typeof c.speed === 'number' && isFinite(c.speed) && c.speed >= 0) ? c.speed : null;
       var calcSpeed = null;
@@ -4005,14 +3783,6 @@
       }
       var speedForDisplay = (speedMps != null) ? speedMps : calcSpeed;
       var kmh = (speedForDisplay != null) ? speedForDisplay * 3.6 : null;
-      $('speedBig').textContent = (kmh != null) ? String(Math.round(kmh)) : '–';
-      var hdg = (typeof c.heading === 'number' && isFinite(c.heading)) ? Math.round(c.heading) + '°' : '-';
-      $('geoSpeed').textContent = (kmh != null ? kmh.toFixed(1) + ' km/h' : '속도 없음') + ' / ' + hdg;
-
-      var t = new Date(pos.timestamp || nowMs);
-      $('geoTime').textContent = fmtClockMs(t);
-      $('geoStatus').innerHTML = '<span class="badge ok">수신 중</span>';
-      $('geoError').textContent = '-';
       log('[GPS] 위치 수신 #' + geoCount + ' · ' + c.latitude.toFixed(5) + ',' + c.longitude.toFixed(5) +
         ' · ±' + Math.round(accuracyM || 0) + 'm · ' + (kmh != null ? Math.round(kmh) + 'km/h' : '속도없음'), 'ok');
 
@@ -4065,9 +3835,8 @@
       }
     }, function (err) {
       var txt = geoErrorText(err);
-      $('geoError').textContent = txt;
-      $('geoStatus').innerHTML = '<span class="badge no">오류</span>';
       log('[GPS] 위치 오류: ' + txt, 'err');
+      toast(err && err.code === 1 ? '위치 권한을 허용해 주세요' : '위치를 가져오지 못했어요 · 잠시 후 다시 시도해 주세요', 2400);
       if (err && err.code === 1) {
         if (watchId !== null) {
           try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
@@ -4086,7 +3855,6 @@
     }
     $('geoStartBtn').disabled = false;
     $('geoStopBtn').disabled = true;
-    $('geoStatus').innerHTML = '<span class="badge gray">꺼짐</span>';
     log('[GPS] 위치 추적 중지');
   });
 
@@ -4107,6 +3875,8 @@
   loadPending();
   loadDedupe();
   loadGoal();
+  loadPrefs();
+  applyPrefsToUI();
   loadLocalRideDays();
   loadPendingRide();
   loadRideSession();
@@ -4144,7 +3914,6 @@
     rideMsForDate: rideMsForDate,
     fmtRideDuration: fmtRideDuration,
     shownHourly: shownHourly,
-    collectImportRides: collectImportRides,
     setDayRideMillis: setDayRideMillis,
     editDayRide: editDayRide,
     setDevMode: setDevMode,
