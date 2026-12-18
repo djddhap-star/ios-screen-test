@@ -116,7 +116,7 @@ try {
 
   // 11. POST /camera-report non-ASCII message → sanitized ('?' 로)
   calls.length = 0;
-  r = await w.fetch(makeReq('POST', BASE + '/camera-report', { Origin: ORIGIN, 'X-Report-Filename': '20261218-232015.jpg', 'X-Report-Message': 'coldao report 위도한글' }, jpeg), env);
+  r = await w.fetch(makeReq('POST', BASE + '/camera-report', { Origin: ORIGIN, 'X-Report-Filename': '20261218-232015.jpg', 'X-Report-Message': 'coldao report caf\u00e9' }, jpeg), env);
   results.reportAsciiMessage = { status: r.status, sentMessage: calls[0] && calls[0].headers && calls[0].headers.Message };
 
   // 12. ntfy upstream failure → 502
