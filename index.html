@@ -466,6 +466,19 @@
     font-size: 15px; font-weight: 700; cursor: pointer;
   }
 
+  /* ===== 홈 탭 최근 운행 기록 카드 ===== */
+  .recent-rides-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .recent-rides-head h2 { margin: 0; }
+  .recent-rides-sub { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .recent-list { display: flex; flex-direction: column; margin-top: 6px; }
+  .recent-row { display: flex; align-items: center; gap: 7px; padding: 8px 0; font-size: 12.5px; }
+  .recent-row + .recent-row { border-top: 1px solid var(--track); }
+  .recent-row .r-badge { flex: 0 0 auto; }
+  .recent-row .r-time { flex: 0 0 38px; font-weight: 700; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
+  .recent-row .r-note { flex: 1 1 auto; min-width: 0; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent-row .r-amt { flex: 0 0 auto; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .recent-empty { color: var(--ink-soft); font-size: 12px; margin: 8px 0 2px; }
+
   /* ===== 운행 정보 지도 (전체 폭 + 작은 플로팅 버튼) ===== */
   .map-stage { position: relative; margin: 0 -14px 6px; }
   #map { position: relative; z-index: 0; height: clamp(360px, 56vh, 540px); width: 100%; background: #E9F3F2; overflow: hidden; }
@@ -651,6 +664,15 @@
           <div id="log" aria-live="polite"></div>
         </div>
       </details>
+
+      <div class="card" id="recentRidesCard">
+        <div class="recent-rides-head">
+          <h2>🕒 최근 운행 기록</h2>
+          <span id="recentRidesSub" class="recent-rides-sub"></span>
+        </div>
+        <div id="recentRidesList" class="recent-list"></div>
+        <div id="recentRidesEmpty" class="recent-empty">아직 최근 운행 기록이 없어요.</div>
+      </div>
     </section>
 
     <!-- ===================== TAB 2: 배달장부 (로컬 + Firestore) ===================== -->
@@ -2195,6 +2217,96 @@
     while (grid.children.length % 7 !== 0) addBlank();
   }
 
+  // ============================================================================
+  // 홈 탭 '최근 운행 기록' 카드
+  //   오늘 날짜(오늘 기록이 없으면 가장 최근 날짜)의 정산 기록을 최신순 최대 5건 표시합니다.
+  //   renderLedger() 가 장부를 그릴 때마다 함께 갱신합니다.
+  // ============================================================================
+  var RECENT_RIDES_LIMIT = 5;
+  function fmtTimeHM(ms) {
+    var n = Number(ms) || 0;
+    if (!n) return '--:--';
+    var d = new Date(n);
+    if (isNaN(d.getTime())) return '--:--';
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function renderRecentRides() {
+    var listEl = $('recentRidesList');
+    var emptyEl = $('recentRidesEmpty');
+    var subEl = $('recentRidesSub');
+    if (!listEl || !emptyEl) return;
+    var entries = allEntries();
+    var today = dateKey();
+    var date = today;
+    var rows = entries.filter(function (e) { return String(e.date || '') === today; });
+    if (!rows.length) {
+      // 오늘 기록이 없으면 가장 최근 날짜의 기록을 보여 줍니다.
+      var latest = '';
+      entries.forEach(function (e) {
+        var d = String(e.date || '');
+        if (d && d > latest) latest = d;
+      });
+      if (latest) {
+        date = latest;
+        rows = entries.filter(function (e) { return String(e.date || '') === latest; });
+      }
+    }
+    rows.sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
+    rows = rows.slice(0, RECENT_RIDES_LIMIT);
+    listEl.textContent = '';
+    if (subEl) subEl.textContent = rows.length ? ((date === today ? '오늘' : prettyDateKo(date)) + ' · ' + rows.length + '건') : '';
+    emptyEl.style.display = rows.length ? 'none' : '';
+    listEl.style.display = rows.length ? '' : 'none';
+    if (!rows.length) return;
+    rows.forEach(function (e) {
+      var isMission = e.kind === 'MISSION';
+      var isRevenue = e.kind === 'REVENUE';
+      var row = document.createElement('div');
+      row.className = 'recent-row';
+
+      // 플랫폼 뱃지 (미션·수익 추가는 플랫폼이 없는 돈이라 유형 뱃지로 대신)
+      var badge = document.createElement('span');
+      if (isMission) {
+        badge.className = 'badge gray r-badge';
+        badge.textContent = '🎁 미션';
+      } else if (isRevenue) {
+        badge.className = 'badge gray r-badge';
+        badge.textContent = '배달료';
+      } else {
+        badge.className = 'badge ' + (e.platform === 'COUPANG' ? 'ok' : (e.platform === 'ETC' ? 'gray' : 'blue')) + ' r-badge';
+        badge.textContent = platformLabel(e.platform);
+      }
+      row.appendChild(badge);
+
+      // 시각
+      var time = document.createElement('span');
+      time.className = 'r-time';
+      time.textContent = fmtTimeHM(e.at);
+      row.appendChild(time);
+
+      // 메모 / 유형
+      var note = document.createElement('span');
+      note.className = 'r-note';
+      var noteText = '';
+      if (isMission) noteText = e.name || '미션·프로모션';
+      else if (isRevenue) noteText = e.memo || '배달료';
+      else if (e.memo) noteText = e.memo;
+      else noteText = e.kind === 'AUTO' ? '자동 인식' : (e.kind === 'DEFAULT' ? '기본 기록' : '수동 추가');
+      var cnt = deliveryCountOf(e);
+      if (cnt > 1) noteText += ' · ' + cnt + '건';
+      note.textContent = noteText;
+      row.appendChild(note);
+
+      // 금액
+      var amt = document.createElement('span');
+      amt.className = 'r-amt';
+      amt.textContent = fmtWon(e.amount);
+      row.appendChild(amt);
+
+      listEl.appendChild(row);
+    });
+  }
+
   function renderLedger() {
     ensureLedgerViewInit();
     var today = dateKey();
@@ -2275,6 +2387,9 @@
       chip.textContent = pair[1] + ' ' + p.count + '건 · ' + fmtWon(p.amount);
       $('platformSummary').appendChild(chip);
     });
+
+    // 홈 탭 최근 운행 기록 카드 — 장부가 갱신될 때마다 함께 갱신
+    renderRecentRides();
 
     $('saveTarget').textContent = cloud.signedIn
       ? ('콜다오 계정 · ' + (cloud.email || shortUid()))
