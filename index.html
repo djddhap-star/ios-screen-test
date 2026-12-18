@@ -31,8 +31,6 @@
     --chip-accept-bg: #E4F8EE;
     --chip-reject-bg: #FDECE9;
     --chip-cancel-bg: #FDF3E5;
-    --hero-start: #ECF9F7;
-    --hero-end: #F4FAFA;
     --dot-off: #B0BDBA;
     --font-body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
     --font-rider: "Jua", "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
@@ -81,6 +79,14 @@
   }
   .acct-pill.on { background: var(--brand-light); border-color: transparent; color: var(--brand-dark); }
   .acct-pill.err { background: var(--chip-reject-bg); border-color: transparent; color: var(--reject); }
+  .toolbar-right { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  button.toolbar-gear {
+    width: 40px; height: 40px; min-height: 40px; padding: 0;
+    border: none; border-radius: 12px; background: transparent;
+    font-size: 20px; line-height: 1; color: var(--ink-soft);
+    cursor: pointer; touch-action: manipulation;
+  }
+  button.toolbar-gear:active { background: var(--track); }
 
   .app-main {
     padding: 2px 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 26px);
@@ -108,57 +114,78 @@
     color: var(--ink); margin: 12px 0 6px;
   }
 
-  /* ===== 히어로 카드 (그라데이션 + 라이더 배지 + 스위치 + 운행 버튼) ===== */
-  .card.hero {
-    background: linear-gradient(315deg, var(--hero-end), var(--hero-start));
-    border: none; border-radius: 24px;
-    padding: 13px 14px 12px;
-    box-shadow: 0 1px 2px rgba(27, 43, 42, 0.05);
+  /* ===== 홈 상단 운행 컨트롤 (iOS 화면공유 · 운행 타이머 시작/종료) ===== */
+  .home-ride-card {
+    background: var(--white); border: 1px solid var(--track);
+    border-radius: 22px; padding: 11px 13px 12px; margin-bottom: 10px;
   }
-  .hero-top { display: flex; align-items: center; gap: 12px; }
-  .hero-thumb {
-    flex: 0 0 auto; width: 56px; height: 56px;
-    border-radius: 18px; object-fit: cover; background: #020610;
-    display: block;
+  .home-ride-status {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--ink-soft); min-width: 0;
   }
-  .hero-main { flex: 1 1 auto; min-width: 0; }
-  .hero-title { font-family: var(--font-rider); font-size: 21px; color: var(--brand-dark); line-height: 1.2; }
-  .hero-status {
-    display: flex; align-items: center; gap: 5px;
-    margin-top: 3px; font-size: 12px; color: var(--ink-soft); min-width: 0;
-  }
-  .hero-status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-ride-status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-ride-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .home-ride-btns button.btn { min-height: 44px; height: 44px; padding: 8px 6px; font-size: 14px; border-radius: 14px; }
+  .home-ride-desc { margin-top: 8px; font-size: 11px; color: var(--ink-soft); line-height: 1.45; word-break: keep-all; }
+  .home-ride-desc b { color: var(--ink); }
   .dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--dot-off); }
   .dot.on { background: var(--accept); }
   .dot.wait { background: var(--cancel-yellow); }
   .dot.err { background: var(--reject); }
-  .hero-desc { margin-top: 9px; font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; word-break: keep-all; }
-  .hero-desc b { color: var(--ink); }
-  .hero-btn { margin-top: 11px; width: 100%; height: 50px; min-height: 50px; border-radius: 16px; font-size: 15px; letter-spacing: 0.02em; }
-  .hero-btn + .hero-btn { margin-top: 8px; height: 44px; min-height: 44px; }
-  .hero-times { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
-  .hero-time-col { flex: 1 1 0; min-width: 0; }
-  .hero-time-col.right { text-align: right; }
-  .hero-time-col .lab { font-size: 11px; color: var(--ink-soft); }
-  .hero-time-col .val {
-    font-family: var(--font-rider); font-size: clamp(19px, 6vw, 23px);
-    line-height: 1.1; margin-top: 1px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+
+  /* ===== 홈 카드: 📌 오늘 수익 (3칸 그리드) ===== */
+  .stat-grid { display: flex; align-items: stretch; margin-top: 8px; }
+  .stat-col { flex: 1 1 0; min-width: 0; text-align: center; padding: 0 2px; }
+  .stat-val {
+    font-family: var(--font-rider); font-size: clamp(15px, 5.2vw, 20px);
+    line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     font-variant-numeric: tabular-nums;
   }
-  .hero-time-col .val.brand { color: var(--brand-dark); }
-  .hero-time-col .val.ink { color: var(--ink); }
-  .hero-ride {
-    margin-top: 8px; padding: 6px 10px; border-radius: 12px;
-    background: rgba(255, 255, 255, 0.72);
-    font-size: 12px; font-weight: 700; color: var(--brand-dark);
-    text-align: center; font-variant-numeric: tabular-nums;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .stat-val.done { color: var(--accept); }
+  .stat-val.income { color: var(--brand-dark); }
+  .stat-val.ride { color: var(--call); }
+  .stat-lab { margin-top: 3px; font-size: 11px; color: var(--ink-soft); }
+  .stat-div { flex: 0 0 auto; width: 1px; height: 30px; align-self: center; background: var(--track); }
+  .home-platforms { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--track); }
+  .home-platforms .chip { font-size: 11px; padding: 4px 8px 4px 6px; }
+
+  /* ===== 홈 카드: 📈 이번 주 흐름 ===== */
+  .week-sub { font-size: 11px; color: var(--ink-soft); margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .week-bars { display: flex; align-items: flex-end; height: 58px; margin-top: 10px; gap: 2px; }
+  .week-bcol { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .week-bar { width: 14px; border-radius: 5px; background: var(--track); min-height: 4px; }
+  .week-lb { margin-top: 5px; font-size: 10px; color: var(--ink-soft); line-height: 1.2; }
+  .week-bcol.today .week-lb { color: var(--brand-dark); font-weight: 800; }
+  .week-bcol.future .week-lb { opacity: 0.45; }
+  button.week-toggle {
+    display: block; width: 100%; margin-top: 4px; min-height: 38px; padding: 8px 6px;
+    border: none; border-radius: 12px; background: transparent;
+    font: inherit; font-size: 12px; font-weight: 700; color: var(--brand-dark);
+    cursor: pointer; touch-action: manipulation;
   }
-  #todayCount::after {
-    content: "건"; font-family: var(--font-body); font-size: 11px; font-weight: 700;
-    color: var(--ink-soft); margin-left: 2px;
+  button.week-toggle:active { background: var(--brand-light); }
+  .week-history { margin-top: 2px; }
+  .week-hrow { display: flex; align-items: center; gap: 8px; padding: 6px 2px; font-size: 12px; }
+  .week-hrow + .week-hrow { border-top: 1px solid var(--track); }
+  .week-hrow.head { font-size: 10.5px; color: var(--ink-soft); padding-top: 2px; }
+  .week-hrow .wh-date { flex: 1 1 auto; min-width: 0; color: var(--ink); }
+  .week-hrow.today .wh-date { font-weight: 800; color: var(--brand-dark); }
+  .week-hrow.future .wh-date { color: var(--dot-off); }
+  .week-hrow .wh-cnt { flex: 0 0 56px; text-align: right; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .week-hrow .wh-amt { flex: 0 0 92px; text-align: right; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .week-hrow.head .wh-cnt, .week-hrow.head .wh-amt { font-weight: 400; color: var(--ink-soft); }
+
+  /* ===== 홈 카드: 🧮 오늘 기준 평균 ===== */
+  .avg-cols { display: flex; align-items: stretch; margin-top: 10px; }
+  .avg-col { flex: 1 1 0; min-width: 0; text-align: center; padding: 0 2px; }
+  .avg-val {
+    font-family: var(--font-rider); font-size: clamp(16px, 5.4vw, 20px);
+    line-height: 1.15; color: var(--brand-dark);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
   }
+  .avg-lab { margin-top: 2px; font-size: 11px; color: var(--ink-soft); }
+  .avg-div { flex: 0 0 auto; width: 1px; height: 30px; align-self: center; background: var(--track); }
+  .home-version { text-align: center; font-size: 11px; color: var(--ink-soft); margin: 8px 0 2px; }
 
   /* ===== 버튼 ===== */
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 0; }
@@ -354,16 +381,21 @@
     padding-right: 32px;
   }
 
-  /* ===== 배달장부 플랫폼 토글 (전체·배민·쿠팡·기타, v1.53) ===== */
-  .ledger-platform { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 2px 0 8px; }
+  /* ===== 배달장부 플랫폼 토글 (전체·배민·쿠팡·기타, 안드 v1.53 분할 버튼) ===== */
+  .ledger-platform {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    margin: 2px 0 8px; border: 1px solid #C9C1E6; border-radius: 12px; overflow: hidden;
+    background: var(--white);
+  }
   button.lp-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    font: inherit; font-size: 11.5px; font-weight: 700; height: 34px; min-height: 34px; padding: 0 2px;
-    border: 1px solid var(--track); border-radius: 12px; background: var(--white); color: var(--ink-soft);
+    font: inherit; font-size: 11.5px; font-weight: 700; height: 36px; min-height: 36px; padding: 0 2px;
+    border: none; border-right: 1px solid #DDD6F0; border-radius: 0; background: transparent; color: var(--ink);
     cursor: pointer; touch-action: manipulation; white-space: nowrap;
   }
+  button.lp-btn:last-child { border-right: none; }
   button.lp-btn .plat-ic { width: 15px; height: 15px; vertical-align: 0; }
-  button.lp-btn.active { background: var(--brand-light); border-color: var(--brand); color: var(--brand-dark); }
+  button.lp-btn.active { background: #EAE4FB; color: var(--ink); }
 
   /* ===== 이번 달 운행내역 카드 (activity_ledger.xml ①) ===== */
   .card.month-card { text-align: center; padding: 9px 12px 12px; }
@@ -480,42 +512,74 @@
     font-size: 15px; font-weight: 700; cursor: pointer;
   }
 
-  /* ===== 홈 탭 최근 운행 기록 카드 ===== */
-  .recent-rides-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .recent-rides-head h2 { margin: 0; }
-  .recent-rides-sub { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .recent-list { display: flex; flex-direction: column; margin-top: 6px; }
-  .recent-row { display: flex; align-items: center; gap: 7px; padding: 8px 0; font-size: 12.5px; }
+  /* ===== 홈 탭 최근 운행 기록 카드 (안드 v1.53: 시각 · 플랫폼 아이콘 · 완료 · 금액) ===== */
+  .recent-list { display: flex; flex-direction: column; margin-top: 4px; }
+  .recent-row { display: flex; align-items: center; gap: 7px; padding: 7px 0; font-size: 12.5px; }
   .recent-row + .recent-row { border-top: 1px solid var(--track); }
-  .recent-row .r-badge { flex: 0 0 auto; }
-  .recent-row .r-time { flex: 0 0 38px; font-weight: 700; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
+  .recent-row .r-time { flex: 0 0 44px; font-weight: 700; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
+  .recent-row .r-ic { flex: 0 0 auto; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .recent-row .r-ic .plat-ic { width: 15px; height: 15px; vertical-align: 0; }
   .recent-row .r-note { flex: 1 1 auto; min-width: 0; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .recent-row .r-amt { flex: 0 0 auto; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .recent-empty { color: var(--ink-soft); font-size: 12px; margin: 8px 0 2px; }
+  .recent-empty { color: var(--ink-soft); font-size: 12px; margin: 6px 0 2px; white-space: pre-line; line-height: 1.5; }
 
-  /* ===== 운행 정보 상단 액션 바 (카메라 제보 · 주유소 · 현재 위치) ===== */
-  .map-top-actions {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    margin: 2px 0 8px;
+  /* ===== 운행 정보: 화면을 꽉 채우는 지도 + 지도 위 플로팅 요약·버튼 (안드 v1.53) ===== */
+  #tab-gps { margin-bottom: calc(-1 * (var(--nav-h) + env(safe-area-inset-bottom) + 26px)); }
+  .map-stage.gps-stage {
+    position: relative; margin: 0 -14px;
+    height: calc(100dvh - 56px - env(safe-area-inset-top) - var(--nav-h) - env(safe-area-inset-bottom));
+    min-height: 360px; overflow: hidden;
   }
-  button.map-action-btn {
+  #map { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; background: #E9F3F2; overflow: hidden; }
+  .map-float-top { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 5; pointer-events: none; }
+  .map-summary-card {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.93);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    border-radius: 18px; padding: 10px 14px 10px;
+    box-shadow: 0 2px 12px rgba(27, 43, 42, 0.16);
+  }
+  .ms-line {
+    font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+  }
+  .ms-dist { margin-top: 2px; font-size: 13px; font-weight: 800; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
+  .ms-hint { margin-top: 2px; font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map-float-bottom {
+    position: absolute; right: 12px; bottom: 12px; left: 12px; z-index: 5;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    pointer-events: none;
+  }
+  .map-report-row { display: flex; justify-content: flex-end; width: 100%; }
+  button.map-report-btn {
+    pointer-events: auto;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    font: inherit; font-weight: 700; font-size: 11.5px; line-height: 1.2;
-    border: 1px solid var(--track); border-radius: 15px; min-height: 52px; padding: 6px 4px;
-    background: var(--white); color: var(--brand-dark);
-    cursor: pointer; touch-action: manipulation;
-    box-shadow: 0 1px 3px rgba(27, 43, 42, 0.06);
-    white-space: nowrap;
+    width: 112px; min-height: 62px; padding: 7px 8px 6px;
+    border: none; border-radius: 18px; background: rgba(255, 255, 255, 0.96);
+    color: var(--ink); font: inherit; font-size: 10.5px; font-weight: 600; line-height: 1.2;
+    box-shadow: 0 2px 10px rgba(27, 43, 42, 0.18);
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
   }
-  button.map-action-btn .ma-ic { font-size: 18px; line-height: 1.1; }
-  button.map-action-btn .ma-lb { font-size: 11.5px; }
-  button.map-action-btn:active { transform: scale(0.98); }
-  button.map-action-btn:disabled { opacity: 0.45; cursor: default; }
-  button.map-action-btn.busy { background: var(--brand-light); border-color: var(--brand); }
-
-  /* ===== 운행 정보 지도 (전체 폭) ===== */
-  .map-stage { position: relative; margin: 0 -14px 6px; }
-  #map { position: relative; z-index: 0; height: clamp(360px, 56vh, 540px); width: 100%; background: #E9F3F2; overflow: hidden; }
+  button.map-report-btn svg { width: 24px; height: 24px; display: block; }
+  button.map-report-btn:active { transform: scale(0.97); }
+  button.map-report-btn:disabled { opacity: 0.5; cursor: default; }
+  .map-controls-row { display: flex; justify-content: flex-end; gap: 8px; width: 100%; }
+  button.map-ctrl-btn {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    height: 42px; min-height: 42px; padding: 0 13px;
+    border: none; border-radius: 14px; background: rgba(255, 255, 255, 0.96);
+    color: var(--brand-dark); font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(27, 43, 42, 0.18);
+    cursor: pointer; touch-action: manipulation;
+  }
+  button.map-ctrl-btn:active { transform: scale(0.97); }
+  .map-note {
+    position: absolute; left: 10px; bottom: 10px; z-index: 5; max-width: 46%;
+    font-size: 10px; color: var(--ink-soft); margin: 0; padding: 2px 5px; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.72); line-height: 1.35;
+  }
+  .map-note a { color: var(--brand-dark); font-weight: 700; }
 
   /* ===== 주유소 시트 (지도 위에 마커를 찍지 않고 별도 창으로 보여줌) ===== */
   .sheet-backdrop {
@@ -543,10 +607,6 @@
   .sheet-body { padding: 0 16px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .sheet-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-soft); margin-bottom: 4px; }
   .sheet-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gps-summary { padding: 12px 13px; }
-  .gps-summary .day-cols { margin-top: 2px; }
-  .map-note { font-size: 10.5px; color: var(--ink-soft); margin: 0; text-align: right; padding: 0 2px; }
-  .map-note a { color: var(--brand-dark); }
 
   .gps-dot {
     width: 18px; height: 18px; border-radius: 50%; background: var(--call);
@@ -619,13 +679,26 @@
   .tab .tab-lb { font-size: 10px; line-height: 1.2; white-space: nowrap; }
   .tab.active { background: var(--brand-light); color: var(--brand-dark); }
   .tab.active .tab-lb { font-weight: 700; }
+
+  /* ===== 배달장부 날짜 상세 시트 (안드 LedgerDayActivity: 요약 · 그날 기록 · + 수동 추가) ===== */
+  .day-sheet-summary { text-align: center; padding: 10px 12px 11px; background: var(--white); border: 1px solid var(--track); border-radius: 18px; }
+  .day-detail-note { text-align: center; font-size: 10.5px; color: var(--ink-soft); margin: 6px 0 0; }
+  .day-detail-card { margin-top: 10px; }
+  .day-detail-list { display: flex; flex-direction: column; gap: 5px; }
+  .day-detail-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+  .day-detail-hint { text-align: center; font-size: 9.5px; color: var(--ink-soft); margin: 8px 0 0; }
+  .day-detail-form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--track); }
+  .day-detail-form .ledger-form { margin-bottom: 8px; }
 </style>
 </head>
 <body>
   <header class="app-header">
     <div class="toolbar">
       <h1 class="toolbar-title" id="pageTitle">🛵 콜다오</h1>
-      <button id="acctPill" class="acct-pill" type="button" aria-label="콜다오 계정 상태">☁️ 연결 중…</button>
+      <div class="toolbar-right">
+        <button id="acctPill" class="acct-pill" type="button" aria-label="콜다오 계정 상태">☁️ 연결 중…</button>
+        <button id="gpsGearBtn" class="toolbar-gear" type="button" aria-label="설정" hidden>⚙️</button>
+      </div>
     </div>
   </header>
 
@@ -636,41 +709,67 @@
 
   <main class="app-main">
 
-    <!-- ===================== TAB 1: 홈 (정산 자동 인식 · 화면공유 + OCR) ===================== -->
+    <!-- ===================== TAB 1: 홈 (안드 v1.53 레이아웃 · iOS 운행 시작/종료 + 화면공유 OCR) ===================== -->
     <section id="tab-share" class="tab-panel">
 
-      <div class="card hero">
-        <div class="hero-top">
-          <img class="hero-thumb" src="icon-192.png" alt="콜다오">
-          <div class="hero-main">
-            <div class="hero-title">콜다오</div>
-            <div class="hero-status">
-              <span class="dot" id="heroDot"></span>
-              <span id="heroStatusText">운행 대기 중</span>
-            </div>
-          </div>
+      <div class="home-ride-card">
+        <div class="home-ride-status">
+          <span class="dot" id="heroDot"></span>
+          <span id="heroStatusText">운행 대기 중</span>
         </div>
-        <div class="hero-desc">운행을 시작하면 배민커넥트·쿠팡이츠의 <b>배달완료</b> 화면에서 배달료를 자동으로 읽어 장부에 남겨요.</div>
-        <button id="startBtn" class="btn btn-brand hero-btn" type="button">▶ 운행 시작</button>
-        <button id="stopBtn" class="btn btn-tonal hero-btn" type="button" disabled>■ 운행 종료</button>
-        <div class="hero-times">
-          <div class="hero-time-col">
-            <div class="lab">오늘 정산 건수</div>
-            <div class="val brand" id="todayCount">0</div>
-          </div>
-          <div class="hero-time-col right">
-            <div class="lab">💰 오늘 정산 금액</div>
-            <div class="val ink" id="todayAmount">0원</div>
-          </div>
+        <div class="home-ride-btns">
+          <button id="startBtn" class="btn btn-brand" type="button">▶ 운행 시작</button>
+          <button id="stopBtn" class="btn btn-tonal" type="button" disabled>■ 운행 종료</button>
         </div>
-        <div class="hero-ride" id="heroRideLine">⏱️ 오늘 운행 0분</div>
+        <div class="home-ride-desc">운행을 시작하면 배민커넥트·쿠팡이츠의 <b>배달완료</b> 화면에서 배달료를 자동으로 읽어 장부에 남겨요.</div>
       </div>
 
-      <div class="card">
-        <h2>📊 플랫폼별 정산</h2>
-        <div id="platformSummary" class="platform-summary"></div>
-        <p class="hint">오늘 기록을 배민커넥트 · 쿠팡이츠 배달파트너 · 기타로 나눠 합산했어요.</p>
+      <div class="card" id="homeTodayCard">
+        <h2>📌 오늘 수익</h2>
+        <div class="stat-grid">
+          <div class="stat-col">
+            <div class="stat-val done" id="homeDone">0건</div>
+            <div class="stat-lab">완료</div>
+          </div>
+          <div class="stat-div"></div>
+          <div class="stat-col">
+            <div class="stat-val income" id="homeTotal">0원</div>
+            <div class="stat-lab">총 수익</div>
+          </div>
+          <div class="stat-div"></div>
+          <div class="stat-col">
+            <div class="stat-val ride" id="homeRide">0분</div>
+            <div class="stat-lab">운행</div>
+          </div>
+        </div>
+        <div id="platformSummary" class="platform-summary home-platforms"></div>
       </div>
+
+      <div class="card" id="homeWeekCard">
+        <h2>📈 이번 주 흐름</h2>
+        <div class="week-sub" id="weekSub">이번 주 총 0건 · 0원</div>
+        <div class="week-bars" id="weekBars" aria-hidden="true"></div>
+        <button id="weekToggleBtn" class="week-toggle" type="button" aria-expanded="false">날짜별로 자세히 보기 ▾</button>
+        <div id="weekHistory" class="week-history" hidden></div>
+      </div>
+
+      <div class="card" id="homeAvgCard">
+        <h2>🧮 오늘 기준 평균</h2>
+        <div class="avg-cols">
+          <div class="avg-col"><div class="avg-val" id="avgHourly">-</div><div class="avg-lab">시간당 평균 (오늘)</div></div>
+          <div class="avg-div"></div>
+          <div class="avg-col"><div class="avg-val" id="avgPer">-</div><div class="avg-lab">건당 평균 (오늘)</div></div>
+        </div>
+      </div>
+
+      <div class="card" id="recentRidesCard">
+        <h2>🕒 최근 운행 기록</h2>
+        <div id="recentRidesList" class="recent-list"></div>
+        <div id="recentRidesEmpty" class="recent-empty">오늘 운행기록이 없어요.
+배달을 시작하면 자동으로 작성돼요.</div>
+      </div>
+
+      <div class="home-version" id="homeVersion">버전 iOS 웹</div>
 
       <details class="acc debug-acc" id="shareDebug">
         <summary>📡 화면 공유 · 캡처 상태</summary>
@@ -722,14 +821,6 @@
         </div>
       </details>
 
-      <div class="card" id="recentRidesCard">
-        <div class="recent-rides-head">
-          <h2>🕒 최근 운행 기록</h2>
-          <span id="recentRidesSub" class="recent-rides-sub"></span>
-        </div>
-        <div id="recentRidesList" class="recent-list"></div>
-        <div id="recentRidesEmpty" class="recent-empty">아직 오늘 운행 기록이 없어요.</div>
-      </div>
     </section>
 
     <!-- ===================== TAB 2: 배달장부 (로컬 + Firestore) ===================== -->
@@ -787,57 +878,45 @@
         </div>
         <div id="calGrid" class="cal-grid" role="grid" aria-label="월간 배달장부 달력"></div>
         <div class="cal-foot" id="calEmpty">이 달에는 기록이 없어요</div>
-        <div class="cal-foot">날짜를 누르면 그 날 기록과 수익을 아래에서 볼 수 있어요</div>
-      </div>
-
-      <div class="card">
-        <h2>➕ 수동 추가</h2>
-        <div class="manual-target" id="manualDateLabel">📅 오늘에 추가</div>
-        <div class="ledger-form">
-          <input id="manualAmount" type="text" inputmode="numeric" placeholder="금액 (예: 3500)" aria-label="금액">
-          <input id="manualNote" type="text" placeholder="메모 (선택)" aria-label="메모">
-        </div>
-        <div class="platform-row">
-          <select id="manualPlatform" class="platform-select" aria-label="플랫폼">
-            <option value="BAEMIN">배민커넥트</option>
-            <option value="COUPANG">쿠팡이츠 배달파트너</option>
-            <option value="ETC">기타</option>
-          </select>
-        </div>
-        <button id="manualAddBtn" class="btn btn-primary block" type="button">+1건 추가</button>
+        <div class="cal-foot">날짜를 누르면 그날 상세 화면에서 기록·수익을 보고 수동 추가할 수 있어요</div>
       </div>
 
       <div class="card">
         <h2>📋 기록 <span id="ledgerListCount" style="font-family:var(--font-body);font-size:11px;font-weight:400;color:var(--ink-soft);margin-left:4px"></span></h2>
         <div id="ledgerList" class="ledger-list"></div>
-        <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.</div>
+        <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. 달력에서 날짜를 누르면 그날 상세 화면에서 수동 추가할 수 있어요.</div>
       </div>
 
     </section>
 
-    <!-- ===================== TAB 3: 운행 정보 (내 위치 지도 · 후면 카메라 제보 · 주유소) ===================== -->
+    <!-- ===================== TAB 3: 운행 정보 (화면 꽉 찬 지도 · 상단 요약 카드 · 우하단 카메라 제보/주유소/현재 위치) ===================== -->
     <section id="tab-gps" class="tab-panel" hidden>
 
-      <div class="map-top-actions" role="group" aria-label="운행 정보 빠른 실행">
-        <button id="topReportBtn" class="map-action-btn" type="button"><span class="ma-ic">📷</span> <span class="ma-lb">카메라 제보</span></button>
-        <button id="topOilBtn" class="map-action-btn" type="button"><span class="ma-ic">⛽</span> <span class="ma-lb">주유소</span></button>
-        <button id="topLocateBtn" class="map-action-btn" type="button"><span class="ma-ic">🎯</span> <span class="ma-lb">현재 위치</span></button>
-      </div>
-
-      <div class="map-stage">
+      <div class="map-stage gps-stage">
         <div id="map"></div>
-      </div>
-      <div class="map-note">지도 © <a href="https://map.naver.com" target="_blank" rel="noopener">NAVER</a></div>
-      <p class="hint" id="mapNote">탭을 열면 내 위치(파란 점) 중심으로 지도가 표시되고, 후면 단속카메라 150m 앞에서 음성으로 알려줘요.</p>
 
-      <div class="card gps-summary" style="margin-top:8px">
-        <div class="day-cols">
-          <div class="day-col"><div class="dc-val" id="gpsTodayCount">0건</div><div class="dc-lab">오늘 완료</div></div>
-          <div class="dc-div"></div>
-          <div class="day-col"><div class="dc-val" id="gpsTodayRide">0분</div><div class="dc-lab">운행시간</div></div>
-          <div class="dc-div"></div>
-          <div class="day-col"><div class="dc-val" id="gpsTodayAmount">0원</div><div class="dc-lab">총 수익</div></div>
+        <div class="map-float-top">
+          <div class="map-summary-card">
+            <div class="ms-line" id="gpsMapSummary">완료 0건 · 0원 · 운행 0분</div>
+            <div class="ms-dist" id="gpsMapDistance">오늘 · 0.0km</div>
+            <div class="ms-hint" id="gpsMapHint">운행을 시작하면 오늘 동선이 여기에 그려져요</div>
+          </div>
         </div>
+
+        <div class="map-float-bottom">
+          <div class="map-report-row">
+            <button id="topReportBtn" class="map-report-btn" type="button" aria-label="후면 카메라 제보하기">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.4 3.5 7.8 5.4H4.6A2.1 2.1 0 0 0 2.5 7.5v10.4a2.1 2.1 0 0 0 2.1 2.1h14.8a2.1 2.1 0 0 0 2.1-2.1V7.5a2.1 2.1 0 0 0-2.1-2.1h-3.2L14.6 3.5H9.4Zm2.6 4.6a5.4 5.4 0 1 1 0 10.8 5.4 5.4 0 0 1 0-10.8Zm0 2a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z"/></svg>
+              <span>후면 카메라 제보하기</span>
+            </button>
+          </div>
+          <div class="map-controls-row">
+            <button id="topOilBtn" class="map-ctrl-btn" type="button">⛽ 주유소</button>
+            <button id="topLocateBtn" class="map-ctrl-btn" type="button">📍 현재 위치</button>
+          </div>
+        </div>
+
+        <div class="map-note" id="mapNote">지도 © <a href="https://map.naver.com" target="_blank" rel="noopener">NAVER</a></div>
       </div>
 
       <!-- 후면 카메라 제보: 사진을 고르면 바로 Worker /camera-report 로 전송합니다 (사진 필수) -->
@@ -947,6 +1026,62 @@
           <button id="oilReloadBtn" class="btn btn-secondary" type="button">⛽ 주유소 새로고침</button>
         </div>
         <p class="hint" style="text-align:center">오피넷 휘발유(B027) · 반경 3km · 가격순 상위 5곳 · 5분 캐시</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📋 배달장부 날짜 상세 시트 — 달력에서 날짜를 누르면 열립니다 (요약 · 그날 기록 · + 수동 추가) -->
+  <div id="daySheetBackdrop" class="sheet-backdrop" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="dayDetailTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="dayDetailTitle">📋 그날 기록</h2>
+        <button id="daySheetClose" class="sheet-close" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="day-sheet-summary">
+          <div class="day-date" id="dayDetailDate">-</div>
+          <div class="day-income-label" id="dayDetailIncomeLabel">오늘 수익</div>
+          <div class="day-income-row">
+            <span class="day-income" id="dayDetailAmount">0원</span>
+            <span class="day-count" id="dayDetailCount">0</span>
+          </div>
+          <div class="day-cols">
+            <div class="day-col"><div class="dc-val" id="dayDetailHourly">-</div><div class="dc-lab">시급</div></div>
+            <div class="dc-div"></div>
+            <div class="day-col"><div class="dc-val" id="dayDetailPer">-</div><div class="dc-lab">건당 평균</div></div>
+            <div class="dc-div"></div>
+            <div class="day-col"><div class="dc-val" id="dayDetailRide">-</div><div class="dc-lab">운행 시간 <button id="dayDetailRideEditBtn" class="ride-edit" type="button" aria-label="운행 시간 직접 수정" title="운행 시간 직접 수정">✎</button></div></div>
+          </div>
+          <p class="day-detail-note" id="dayDetailNote">이 날짜에 저장돼요.</p>
+        </div>
+
+        <div class="card day-detail-card">
+          <h2>📋 그날 기록 <span id="dayDetailCountLabel" style="font-family:var(--font-body);font-size:11px;font-weight:400;color:var(--ink-soft);margin-left:4px"></span></h2>
+          <div id="dayDetailList" class="day-detail-list"></div>
+          <div id="dayDetailEmpty" class="empty-note">아직 기록이 없어요. 배달을 마치면 배달료가 여기에 쌓여요.</div>
+          <div class="day-detail-actions">
+            <button id="dayDetailAddBtn" class="btn btn-secondary block" type="button">+ 수동 추가</button>
+          </div>
+          <div id="dayDetailForm" class="day-detail-form" hidden>
+            <div class="manual-target" id="dayDetailFormLabel">📅 그날에 추가</div>
+            <div class="ledger-form">
+              <input id="dayDetailAmountInput" type="text" inputmode="numeric" placeholder="금액 (예: 3500)" aria-label="금액">
+              <input id="dayDetailCountInput" type="text" inputmode="numeric" placeholder="건수 (기본 1)" aria-label="건수">
+            </div>
+            <div class="ledger-form" style="grid-template-columns:1fr">
+              <input id="dayDetailMemoInput" type="text" maxlength="40" placeholder="메모 (선택)" aria-label="메모">
+            </div>
+            <div class="platform-row">
+              <select id="dayDetailPlatform" class="platform-select" aria-label="플랫폼">
+                <option value="BAEMIN">배민커넥트</option>
+                <option value="COUPANG">쿠팡이츠 배달파트너</option>
+                <option value="ETC">기타</option>
+              </select>
+            </div>
+            <button id="dayDetailSaveBtn" class="btn btn-primary block" type="button">이 날짜에 추가</button>
+          </div>
+          <p class="day-detail-hint">여기 넣는 기록은 이 날짜로 저장돼요</p>
+        </div>
       </div>
     </div>
   </div>
@@ -1118,10 +1253,19 @@
     Object.keys(panels).forEach(function (k) {
       panels[k].hidden = (k !== name);
     });
+    // 운행 정보 탭에서는 헤더 오른쪽에 설정 톱니(안드로이드와 같은 자리)만 보여 주고,
+    // 다른 탭에서는 계정 상태 알약을 그대로 보여 줍니다.
+    var gearBtn = $('gpsGearBtn');
+    if (gearBtn) gearBtn.hidden = (name !== 'gps');
+    var pillBtn = $('acctPill');
+    if (pillBtn) pillBtn.hidden = (name === 'gps');
     if (name === 'gps') {
       updateGpsSummary();
-      ensureMap().then(function (map) {
-        if (map && map.autoResize) setTimeout(function () { map.autoResize(); }, 60);
+      ensureMap().then(function () {
+        setTimeout(function () {
+          if (map && map.autoResize) map.autoResize();
+          if (map && map.refresh) map.refresh();
+        }, 60);
       }).catch(function () {});
       // 탭에 들어오면 내 위치 추적을 자동으로 시작합니다. (권한 거부 등은 토스트로 안내)
       if (watchId === null) {
@@ -1135,6 +1279,7 @@
     b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
   });
   $('acctPill').addEventListener('click', function () { switchTab('settings'); });
+  $('gpsGearBtn').addEventListener('click', function () { switchTab('settings'); });
 
   // ============ 개발자 진단 모드 (상단 툴바 제목 '🛵 콜다오' 5회 연속 탭) ============
   // 기본 화면에서는 디버그 아코디언 4개(화면 공유·OCR·기기·로그)를 숨기고,
@@ -1749,21 +1894,15 @@
     return list;
   }
 
-  // 오늘/전체 요약 — 안드로이드 콜다오의 같은 자리 공식을 그대로 씁니다.
-  //  - todayCount   : 장부 기준 건수(pays) + adjust.accept  (MainActivity 완료 = stats.summary().accept)
-  //  - todaySettlement: 오늘 정산 (배달료 + 미션) = pays + missions — MainActivity `오늘 정산`
-  //  - todayAmount  : 오늘 총수익 = pays + missions + revenue — LedgerBook.total (장부 `오늘 수익`·지도 `총 수익`)
-  //  - todayP·p     : 플랫폼별 pays 만 (미션·수익 추가는 플랫폼이 없는 돈이라 빠짐, LedgerBook.day v1.53)
-  //                   배민 수락 건수에는 옛 +1 보정 adjust.accept 를 더합니다. (PlatformRates.of)
+  // 오늘 요약 — 안드로이드 콜다오의 같은 자리 공식을 그대로 씁니다.
+  //  - todayCount : 장부 기준 건수(pays) + adjust.accept  (MainActivity 완료 = stats.summary().accept)
+  //  - todayAmount: 오늘 총수익 = pays + missions + revenue — LedgerBook.total (홈 `총 수익`·지도 `완료 N건 · N원`)
+  //  - todayP     : 플랫폼별 pays 만 (미션·수익 추가는 플랫폼이 없는 돈이라 빠짐, LedgerBook.day v1.53)
+  //                 배민 수락 건수에는 옛 +1 보정 adjust.accept 를 더합니다. (PlatformRates.of)
   function summary() {
     var today = dateKey();
     var s = {
-      todayCount: 0, todayAmount: 0, todaySettlement: 0, allCount: 0, allAmount: 0,
-      p: {
-        BAEMIN: { count: 0, amount: 0 },
-        COUPANG: { count: 0, amount: 0 },
-        ETC: { count: 0, amount: 0 }
-      },
+      todayCount: 0, todayAmount: 0,
       todayP: {
         BAEMIN: { count: 0, amount: 0 },
         COUPANG: { count: 0, amount: 0 },
@@ -1774,15 +1913,12 @@
       var c = deliveryCountOf(e);
       var a = Math.max(0, Number(e.amount) || 0);
       var extra = (e.kind === 'MISSION' || e.kind === 'REVENUE');
-      s.allCount += c; s.allAmount += a;
       if (!extra) {
         var pk = normalizePlatform(e.platform);
-        s.p[pk].count += c; s.p[pk].amount += a;
         if (e.date === today) { s.todayP[pk].count += c; s.todayP[pk].amount += a; }
       }
       if (e.date === today) {
         s.todayCount += c; s.todayAmount += a;
-        if (e.kind !== 'REVENUE') s.todaySettlement += a;   // 배달료 + 미션 (수익 추가 제외)
       }
     });
     var adjToday = cloudAdjustForDate(today).accept;
@@ -2043,20 +2179,19 @@
     if (rideTickTimer !== null) { clearInterval(rideTickTimer); rideTickTimer = null; }
   }
   function updateHeroRideLine() {
-    var el = $('heroRideLine');
-    if (!el) return;
-    var txt = fmtRideDuration(rideMsForDate(dateKey()));
-    el.textContent = '⏱️ 오늘 운행 ' + txt;
-    var gr = $('gpsTodayRide');
-    if (gr) gr.textContent = txt;
+    var el = $('homeRide');
+    if (el) el.textContent = fmtRideDuration(rideMsForDate(dateKey()));
+    updateGpsSummary();
   }
+  // 운행 정보 상단 플로팅 요약 카드: `완료 N건 · N원 · 운행 N분` + `오늘 · 0.0km`
   function updateGpsSummary() {
-    var gc = $('gpsTodayCount'), gr = $('gpsTodayRide'), ga = $('gpsTodayAmount');
-    if (!gc || !gr || !ga) return;
+    var el = $('gpsMapSummary');
+    if (!el) return;
     var s = summary();
-    gc.textContent = s.todayCount + '건';
-    gr.textContent = fmtRideDuration(rideMsForDate(dateKey()));
-    ga.textContent = fmtWon(s.todayAmount);
+    var ride = fmtRideDuration(rideMsForDate(dateKey()));
+    el.textContent = '완료 ' + s.todayCount + '건 · ' + fmtWon(s.todayAmount) + ' · 운행 ' + ride;
+    var d = $('gpsMapDistance');
+    if (d) d.textContent = distanceLabelToday();
   }
   function updateRideUI() {
     var riding = !!rideSession.active;
@@ -2308,7 +2443,7 @@
           btn.disabled = true;
           btn.setAttribute('aria-disabled', 'true');
         } else {
-          btn.addEventListener('click', function () { selectLedgerDate(date); });
+          btn.addEventListener('click', function () { selectLedgerDate(date); openDayDetail(date); });
         }
 
         var dEl = document.createElement('span');
@@ -2346,62 +2481,53 @@
     if (isNaN(d.getTime())) return '--:--';
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
+  // 안드로이드 v1.53 renderRecent 와 같은 모양: 시각 · 플랫폼 아이콘(기타는 🛵) · 완료 · 금액
   function renderRecentRides() {
     var listEl = $('recentRidesList');
     var emptyEl = $('recentRidesEmpty');
-    var subEl = $('recentRidesSub');
     if (!listEl || !emptyEl) return;
-    var entries = allEntries();
     var today = dateKey();
-    var rows = entries.filter(function (e) { return String(e.date || '') === today; });
+    var rows = allEntries().filter(function (e) { return String(e.date || '') === today; });
     rows.sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
     rows = rows.slice(0, RECENT_RIDES_LIMIT);
     listEl.textContent = '';
-    if (subEl) subEl.textContent = '오늘 · ' + rows.length + '건';
-    if (!rows.length) emptyEl.textContent = '아직 오늘 운행 기록이 없어요.';
+    emptyEl.textContent = '오늘 운행기록이 없어요.\n배달을 시작하면 자동으로 작성돼요.';
     emptyEl.style.display = rows.length ? 'none' : '';
     listEl.style.display = rows.length ? '' : 'none';
     if (!rows.length) return;
     rows.forEach(function (e) {
-      var isMission = e.kind === 'MISSION';
-      var isRevenue = e.kind === 'REVENUE';
       var row = document.createElement('div');
       row.className = 'recent-row';
 
-      // 플랫폼 뱃지 (미션·수익 추가는 플랫폼이 없는 돈이라 유형 뱃지로 대신)
-      var badge = document.createElement('span');
-      if (isMission) {
-        badge.className = 'badge gray r-badge';
-        badge.textContent = '🎁 미션';
-      } else if (isRevenue) {
-        badge.className = 'badge gray r-badge';
-        badge.textContent = '배달료';
-      } else {
-        badge.className = 'badge ' + (e.platform === 'COUPANG' ? 'ok' : (e.platform === 'ETC' ? 'gray' : 'blue')) + ' r-badge';
-        appendPlatformName(badge, e.platform, false);
-      }
-      row.appendChild(badge);
-
-      // 시각
+      // 시각 (폭 고정 · 세로줄 정렬)
       var time = document.createElement('span');
       time.className = 'r-time';
       time.textContent = fmtTimeHM(e.at);
       row.appendChild(time);
 
-      // 메모 / 유형
+      // 플랫폼 — 배민·쿠팡은 로고, 기타는 🛵 (미션·수익 추가는 유형 표시)
+      var ic = document.createElement('span');
+      ic.className = 'r-ic';
+      if (e.kind === 'MISSION') {
+        ic.textContent = '🎁';
+      } else if (e.kind === 'REVENUE') {
+        ic.textContent = '➕';
+      } else if (normalizePlatform(e.platform) === 'ETC') {
+        ic.textContent = '🛵';
+      } else {
+        var img = platformIconEl(e.platform);
+        if (img) ic.appendChild(img); else ic.textContent = '🛵';
+      }
+      row.appendChild(ic);
+
       var note = document.createElement('span');
       note.className = 'r-note';
-      var noteText = '';
-      if (isMission) noteText = e.name || '미션·프로모션';
-      else if (isRevenue) noteText = e.memo || '배달료';
-      else if (e.memo) noteText = e.memo;
-      else noteText = e.kind === 'AUTO' ? '자동 인식' : (e.kind === 'DEFAULT' ? '기본 기록' : '수동 추가');
-      var cnt = deliveryCountOf(e);
-      if (cnt > 1) noteText += ' · ' + cnt + '건';
-      note.textContent = noteText;
+      var lab = e.kind === 'MISSION' ? '미션' : (e.kind === 'REVENUE' ? '배달료' : '완료');
+      if (e.kind === 'MISSION' && e.name) lab += ' · ' + e.name;
+      else if (e.kind === 'REVENUE' && e.memo) lab += ' · ' + e.memo;
+      note.textContent = lab;
       row.appendChild(note);
 
-      // 금액
       var amt = document.createElement('span');
       amt.className = 'r-amt';
       amt.textContent = fmtWon(e.amount);
@@ -2411,10 +2537,138 @@
     });
   }
 
+  // ============================================================================
+  // 홈 탭 (안드로이드 콜다오 v1.53 레이아웃) — 오늘 수익 · 이번 주 흐름 · 오늘 기준 평균 · 최근 운행 기록
+  //   안드의 수락·거절·취소 자리는 iOS에서 수익·건수 중심으로 대체합니다.
+  // ============================================================================
+  var weekHistoryExpanded = false;
+  // 이번 주 월요일~일요일 (월요일 시작, 안드로이드 StatsRepository.weekDates 와 같음)
+  function weekDates() {
+    var now = new Date();
+    var dow = now.getDay();                         // 0 = 일요일
+    var offset = dow === 0 ? -6 : 1 - dow;
+    var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    var out = [];
+    for (var i = 0; i < 7; i++) {
+      out.push(dateKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+    }
+    return out;
+  }
+  function weekDayTotals() {
+    var dates = weekDates();
+    var index = {};
+    var days = dates.map(function (d, i) {
+      index[d] = i;
+      return { date: d, dow: i, count: 0, amount: 0 };   // dow: 0=월 … 6=일
+    });
+    allEntries().forEach(function (e) {
+      var i = index[String(e.date || '')];
+      if (i == null) return;
+      days[i].count += deliveryCountOf(e);
+      days[i].amount += Math.max(0, Number(e.amount) || 0);
+    });
+    days.forEach(function (d) { d.count += cloudAdjustForDate(d.date).accept; });
+    var totalCount = 0, totalAmount = 0;
+    days.forEach(function (d) { totalCount += d.count; totalAmount += d.amount; });
+    return { days: days, totalCount: totalCount, totalAmount: totalAmount };
+  }
+  function renderWeekFlow() {
+    var barsEl = $('weekBars'), subEl = $('weekSub'), histEl = $('weekHistory'), toggleEl = $('weekToggleBtn');
+    if (!barsEl || !subEl) return;
+    var wk = weekDayTotals();
+    var today = dateKey();
+    var labels = ['월', '화', '수', '목', '금', '토', '일'];
+    subEl.textContent = '이번 주 총 ' + wk.totalCount + '건 · ' + fmtWon(wk.totalAmount);
+    var useAmount = wk.days.some(function (d) { return d.amount > 0; });
+    var maxVal = 0;
+    wk.days.forEach(function (d) { var v = useAmount ? d.amount : d.count; if (v > maxVal) maxVal = v; });
+    barsEl.textContent = '';
+    wk.days.forEach(function (d, i) {
+      var v = useAmount ? d.amount : d.count;
+      var hasData = d.count > 0 || d.amount > 0;
+      var isToday = d.date === today;
+      var isFuture = d.date > today;
+      var col = document.createElement('div');
+      col.className = 'week-bcol' + (isToday ? ' today' : '') + (isFuture ? ' future' : '');
+      var bar = document.createElement('div');
+      bar.className = 'week-bar';
+      bar.style.height = (hasData && maxVal > 0 ? (5 + Math.round((v / maxVal) * 29)) : 4) + 'px';
+      bar.style.background = !hasData ? 'var(--track)' : (isToday ? 'var(--brand)' : 'var(--accept)');
+      col.appendChild(bar);
+      var lb = document.createElement('span');
+      lb.className = 'week-lb';
+      lb.textContent = labels[i];
+      col.appendChild(lb);
+      barsEl.appendChild(col);
+    });
+    if (histEl) {
+      histEl.textContent = '';
+      histEl.hidden = !weekHistoryExpanded;
+      if (weekHistoryExpanded) {
+        var head = document.createElement('div');
+        head.className = 'week-hrow head';
+        head.innerHTML = '<span class="wh-date">요일</span><span class="wh-cnt">건수</span><span class="wh-amt">금액</span>';
+        histEl.appendChild(head);
+        wk.days.forEach(function (d, i) {
+          var isToday = d.date === today;
+          var isFuture = d.date > today;
+          var dd = parseYmd(d.date);
+          var row = document.createElement('div');
+          row.className = 'week-hrow' + (isToday ? ' today' : '') + (isFuture ? ' future' : '');
+          var dt = document.createElement('span');
+          dt.className = 'wh-date';
+          dt.textContent = (dd.getMonth() + 1) + '/' + dd.getDate() + ' (' + labels[i] + ')' + (isToday ? ' · 오늘' : '');
+          var cnt = document.createElement('span');
+          cnt.className = 'wh-cnt';
+          cnt.textContent = isFuture ? '-' : (d.count + '건');
+          var amt = document.createElement('span');
+          amt.className = 'wh-amt';
+          amt.textContent = isFuture ? '-' : fmtWon(d.amount);
+          row.appendChild(dt); row.appendChild(cnt); row.appendChild(amt);
+          histEl.appendChild(row);
+        });
+      }
+    }
+    if (toggleEl) {
+      toggleEl.textContent = weekHistoryExpanded ? '날짜별 기록 접기 ▴' : '날짜별로 자세히 보기 ▾';
+      toggleEl.setAttribute('aria-expanded', weekHistoryExpanded ? 'true' : 'false');
+    }
+  }
+  function renderHome() {
+    var s = summary();
+    var today = dateKey();
+    var rideMs = rideMsForDate(today);
+    var doneEl = $('homeDone'), totalEl = $('homeTotal'), rideEl = $('homeRide');
+    if (doneEl) doneEl.textContent = s.todayCount + '건';
+    if (totalEl) totalEl.textContent = fmtWon(s.todayAmount);
+    if (rideEl) rideEl.textContent = fmtRideDuration(rideMs);
+    var ah = $('avgHourly'), ap = $('avgPer');
+    if (ah) ah.textContent = fmtHourly(s.todayAmount, rideMs);
+    if (ap) ap.textContent = (s.todayCount > 0 && s.todayAmount > 0) ? fmtWon(Math.round(s.todayAmount / s.todayCount)) : '-';
+    // 플랫폼별 정산 칩 (배민커넥트 · 쿠팡이츠 배달파트너 · 기타) — 오늘 수익 카드 하단
+    var ps = $('platformSummary');
+    if (ps) {
+      ps.textContent = '';
+      ['BAEMIN', 'COUPANG', 'ETC'].forEach(function (pkey) {
+        var p = s.todayP[pkey];
+        var chip = document.createElement('span');
+        chip.className = 'chip chip-' + pkey.toLowerCase();
+        appendPlatformName(chip, pkey, true);
+        var val = document.createElement('span');
+        val.className = 'chip-val';
+        val.textContent = p.count + '건 · ' + fmtWon(p.amount);
+        chip.appendChild(val);
+        ps.appendChild(chip);
+      });
+    }
+    renderWeekFlow();
+    renderRecentRides();
+    updateGpsSummary();
+  }
+
   function renderLedger() {
     ensureLedgerViewInit();
     var today = dateKey();
-    var s = summary();
     var byDate = ledgerByDate();
     var sel = ledgerSelectedDate || today;
     var selDay = byDate[sel] || { amount: 0, count: 0, entries: [] };
@@ -2437,10 +2691,8 @@
     }
     var pSuffix = ledgerPlatform === 'ALL' ? '' : ' · ' + platformLabel(ledgerPlatform) + ' 장부';
 
-    // 홈 탭의 오늘 정산 — Android 메인 화면 `오늘 정산 (배달료 + 미션)` = BookDay.settlementIncome
-    $('todayCount').textContent = String(s.todayCount);
-    $('todayAmount').textContent = fmtWon(s.todaySettlement);
-    updateGpsSummary();
+    // 홈 탭(오늘 수익 · 이번 주 흐름 · 오늘 기준 평균 · 최근 운행 기록)과 지도 요약을 함께 갱신
+    renderHome();
     updateHeroRideLine();
 
     // ① 이번 달 운행내역 카드
@@ -2480,25 +2732,6 @@
     $('dayPer').textContent = (selDay.count > 0 && selDay.amount > 0) ? fmtWon(Math.round(selDay.amount / selDay.count)) : '-';
     $('dayRide').textContent = selRide >= 60000 ? fmtRideDuration(selRide) : '-';
 
-    var mtl = $('manualDateLabel');
-    if (mtl) mtl.textContent = '📅 ' + prettyDateKo(sel) + (sel === today ? ' · 오늘' : '') + '에 추가';
-
-    $('platformSummary').textContent = '';
-    ['BAEMIN', 'COUPANG', 'ETC'].forEach(function (pkey) {
-      var p = s.todayP[pkey];
-      var chip = document.createElement('span');
-      chip.className = 'chip chip-' + pkey.toLowerCase();
-      appendPlatformName(chip, pkey, true);
-      var val = document.createElement('span');
-      val.className = 'chip-val';
-      val.textContent = p.count + '건 · ' + fmtWon(p.amount);
-      chip.appendChild(val);
-      $('platformSummary').appendChild(chip);
-    });
-
-    // 홈 탭 최근 운행 기록 카드 — 장부가 갱신될 때마다 함께 갱신
-    renderRecentRides();
-
     $('saveTarget').textContent = cloud.signedIn
       ? ('콜다오 계정 · ' + (cloud.email || shortUid()))
       : '내 기기 저장';
@@ -2516,12 +2749,14 @@
     if (!list.length) {
       $('ledgerEmpty').style.display = '';
       $('ledgerEmpty').textContent = (sel === today)
-        ? '오늘은 아직 기록이 없어요. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.'
-        : prettyDateKo(sel) + '에는 기록이 없어요. "+1건 추가"로 그 날 기록을 넣을 수 있어요.';
+        ? '오늘은 아직 기록이 없어요. 날짜를 눌러 그날 상세 화면에서 수동 추가할 수 있어요.'
+        : prettyDateKo(sel) + '에는 기록이 없어요. 날짜를 눌러 그날 상세 화면에서 수동 추가할 수 있어요.';
+      if (isDaySheetOpen()) renderDayDetail();
       return;
     }
     $('ledgerEmpty').style.display = 'none';
     list.forEach(function (e) { listEl.appendChild(renderLedgerRow(e)); });
+    if (isDaySheetOpen()) renderDayDetail();
   }
 
   function renderLedgerRow(e) {
@@ -3104,32 +3339,112 @@
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-      var mp = $('manualPlatform');
-      if (mp && ledgerPlatform !== 'ALL') mp.value = ledgerPlatform;
+      var dp = $('dayDetailPlatform');
+      if (dp && ledgerPlatform !== 'ALL') dp.value = ledgerPlatform;
       renderLedger();
     });
   });
 
-  $('manualAddBtn').addEventListener('click', function () {
-    ensureLedgerViewInit();
-    var amtInput = $('manualAmount');
-    var noteInput = $('manualNote');
-    var raw = (amtInput.value || '').replace(/[^0-9]/g, '');
-    var amt = raw ? parseInt(raw, 10) : 0;
-    if (!amt || amt < 1) { toast('금액을 숫자로 넣어 주세요', 1800); return; }
-    var note = (noteInput.value || '').trim();
-    var platform = $('manualPlatform').value;
-    var targetDate = ledgerSelectedDate || dateKey();
-    var entry = addSettlement({ amount: amt, platform: platform, kind: 'MANUAL', memo: note || '수동 추가', count: 1, date: targetDate });
-    log('수동 장부 추가 · ' + prettyDateKo(targetDate) + ' · ' + fmtWon(entry.amount) + ' · ' + platformLabel(platform) + (note ? ' · ' + note : ''), 'ok');
-    amtInput.value = '';
-    noteInput.value = '';
-    if (ledgerPlatform !== 'ALL' && ledgerPlatform !== platform) {
-      toast(platformLabel(platform) + ' 장부에 추가했어요 · 위에서 ' + platformLabel(platform) + '를 고르면 보여요', 2400);
-    } else {
-      toast('✅ ' + prettyDateKo(targetDate) + ' · ' + fmtWon(entry.amount) + ' 추가');
-    }
+  $('weekToggleBtn').addEventListener('click', function () {
+    weekHistoryExpanded = !weekHistoryExpanded;
+    renderWeekFlow();
   });
+
+  // ============================================================================
+  // 📋 배달장부 날짜 상세 시트 (안드로이드 LedgerDayActivity v1.53)
+  //   달력에서 날짜를 누르면 열립니다 — 상단 요약(총 수익·건수·시급·건당 평균·운행 시간),
+  //   그날 기록 목록(삭제 버튼), 맨 아래 `+ 수동 추가` 입력 폼.
+  // ============================================================================
+  var daySheetBackdrop = $('daySheetBackdrop');
+  function isDaySheetOpen() { return !!daySheetBackdrop && !daySheetBackdrop.hidden; }
+  function setDayDetailFormOpen(open) {
+    var form = $('dayDetailForm');
+    if (form) form.hidden = !open;
+    if (open) {
+      var amt = $('dayDetailAmountInput');
+      if (amt) setTimeout(function () { try { amt.focus(); } catch (e) {} }, 40);
+    }
+  }
+  function openDayDetail(date) {
+    date = String(date || ledgerSelectedDate || dateKey()).slice(0, 10);
+    if (date > dateKey()) return;
+    ensureLedgerViewInit();
+    ledgerSelectedDate = date;
+    daySheetBackdrop.hidden = false;
+    setDayDetailFormOpen(false);
+    log('📋 날짜 상세 열기 · ' + prettyDateKo(date), 'info');
+    renderDayDetail();
+  }
+  function closeDayDetail() {
+    if (daySheetBackdrop) daySheetBackdrop.hidden = true;
+    setDayDetailFormOpen(false);
+  }
+  function renderDayDetail() {
+    if (!isDaySheetOpen()) return;
+    ensureLedgerViewInit();
+    var today = dateKey();
+    var date = ledgerSelectedDate || today;
+    var byDate = ledgerByDate();
+    var day = byDate[date] || { amount: 0, count: 0, entries: [] };
+    var pSuffix = ledgerPlatform === 'ALL' ? '' : ' · ' + platformLabel(ledgerPlatform) + ' 장부';
+    var title = prettyDateKo(date);
+    $('dayDetailTitle').textContent = '📋 ' + title + (date === today ? ' · 오늘' : '');
+    $('dayDetailDate').textContent = title + pSuffix;
+    $('dayDetailIncomeLabel').textContent = (date === today) ? '오늘 수익' : '그날 수익';
+    $('dayDetailAmount').textContent = fmtWon(day.amount);
+    $('dayDetailCount').textContent = String(day.count);
+    var rideMs = rideMsForDate(date);
+    $('dayDetailHourly').textContent = fmtHourly(day.amount, rideMs);
+    $('dayDetailPer').textContent = (day.count > 0 && day.amount > 0) ? fmtWon(Math.round(day.amount / day.count)) : '-';
+    $('dayDetailRide').textContent = rideMs >= 60000 ? fmtRideDuration(rideMs) : '-';
+    $('dayDetailNote').textContent = '이 날짜에 저장돼요';
+    $('dayDetailFormLabel').textContent = '📅 ' + title + (date === today ? ' · 오늘' : '') + '에 추가';
+    $('dayDetailCountLabel').textContent = day.entries.length + '건';
+
+    var listEl = $('dayDetailList');
+    listEl.textContent = '';
+    if (!day.entries.length) {
+      $('dayDetailEmpty').style.display = '';
+    } else {
+      $('dayDetailEmpty').style.display = 'none';
+      day.entries.forEach(function (e) { listEl.appendChild(renderLedgerRow(e)); });
+    }
+  }
+  if (daySheetBackdrop) {
+    $('daySheetClose').addEventListener('click', closeDayDetail);
+    daySheetBackdrop.addEventListener('click', function (e) { if (e.target === daySheetBackdrop) closeDayDetail(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isDaySheetOpen()) closeDayDetail();
+    });
+    $('dayDetailRideEditBtn').addEventListener('click', function () { editDayRide(); });
+    $('dayDetailAddBtn').addEventListener('click', function () {
+      var form = $('dayDetailForm');
+      setDayDetailFormOpen(form.hidden);
+    });
+    $('dayDetailSaveBtn').addEventListener('click', function () {
+      var date = ledgerSelectedDate || dateKey();
+      var rawAmt = ($('dayDetailAmountInput').value || '').replace(/[^0-9]/g, '');
+      var amt = rawAmt ? parseInt(rawAmt, 10) : 0;
+      if (!amt || amt < 1) { toast('금액을 숫자로 넣어 주세요', 1800); return; }
+      if (amt > 10000000) { toast('금액이 너무 커요 (최대 1,000만원)', 2000); return; }
+      var rawCnt = ($('dayDetailCountInput').value || '').replace(/[^0-9]/g, '');
+      var cnt = rawCnt ? parseInt(rawCnt, 10) : 1;
+      if (!isFinite(cnt) || cnt < 1 || cnt > 20) { toast('건수는 1~20 사이로 넣어 주세요', 1800); return; }
+      var note = ($('dayDetailMemoInput').value || '').trim();
+      var platform = $('dayDetailPlatform').value;
+      var entry = addSettlement({ amount: amt, platform: platform, kind: 'MANUAL', memo: note || '수동 추가', count: cnt, date: date });
+      log('수동 장부 추가 · ' + prettyDateKo(date) + ' · ' + fmtWon(entry.amount) + ' · ' + platformLabel(platform) + ' · ' + cnt + '건' + (note ? ' · ' + note : ''), 'ok');
+      $('dayDetailAmountInput').value = '';
+      $('dayDetailCountInput').value = '';
+      $('dayDetailMemoInput').value = '';
+      setDayDetailFormOpen(false);
+      if (ledgerPlatform !== 'ALL' && ledgerPlatform !== platform) {
+        toast(platformLabel(platform) + ' 장부에 추가했어요 · 위에서 ' + platformLabel(platform) + '를 고르면 보여요', 2400);
+      } else {
+        toast('✅ ' + prettyDateKo(date) + ' · ' + fmtWon(entry.amount) + (cnt > 1 ? ' · ' + cnt + '건' : '') + ' 추가');
+      }
+    });
+  }
 
   $('ledgerClearBtn').addEventListener('click', function () {
     var rideDayCount = Object.keys(localRideDays).length;
@@ -3646,6 +3961,64 @@
   var lastGeoHeading = null;
   var lastGeoHeadingAt = 0;
 
+  // 오늘 주행 거리 (안드로이드 TrackSegments v1.30 규칙) — 하루 궤적 점 사이의 '믿을 수 있는 이동'만 합산합니다.
+  //   한 점 사이 2km 초과(GPS 튐) · 초당 40m(시속 144km) 초과 · 시간이 뒤로 가는 점은 세지 않습니다.
+  var TRACK_KEY = 'coldao_ios_track_v1';
+  var trackDay = '';
+  var trackMeters = 0;
+  var trackLast = null;
+  function loadTrack() {
+    try {
+      var raw = localStorage.getItem(TRACK_KEY);
+      var t = raw ? JSON.parse(raw) : null;
+      if (t && typeof t === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(t.date || ''))) {
+        trackDay = String(t.date);
+        trackMeters = Math.max(0, Number(t.meters) || 0);
+        if (t.last && typeof t.last === 'object' && isFinite(Number(t.last.lat)) && isFinite(Number(t.last.lon))) {
+          trackLast = { lat: Number(t.last.lat), lon: Number(t.last.lon), at: Number(t.last.at) || 0 };
+        }
+      }
+    } catch (e) { trackDay = ''; trackMeters = 0; trackLast = null; }
+    if (trackDay !== dateKey()) { trackDay = dateKey(); trackMeters = 0; trackLast = null; }
+  }
+  function saveTrack() {
+    try {
+      localStorage.setItem(TRACK_KEY, JSON.stringify({ date: trackDay, meters: Math.round(trackMeters), last: trackLast }));
+    } catch (e) {}
+  }
+  function todayTrackMeters() {
+    return trackDay === dateKey() ? Math.max(0, trackMeters) : 0;
+  }
+  function distanceLabelToday() {
+    return '오늘 · ' + (todayTrackMeters() / 1000).toFixed(1) + 'km';
+  }
+  function trackAddPoint(lat, lon, at) {
+    at = Number(at) || Date.now();
+    var day = dateKey(new Date(at));
+    if (trackDay !== day) {
+      trackDay = day;
+      trackMeters = 0;
+      trackLast = null;
+      trailPoints = [];
+      if (trail) trail.setPath([]);
+    }
+    var changed = false;
+    if (trackLast && trackLast.at > 0) {
+      var dt = (at - trackLast.at) / 1000;
+      var meters = distanceMeters(trackLast.lat, trackLast.lon, lat, lon);
+      if (dt > 0 && meters > 0 && meters <= 2000 && (meters / dt) <= 40) {
+        trackMeters += meters;
+        changed = true;
+      }
+    }
+    trackLast = { lat: lat, lon: lon, at: at };
+    saveTrack();
+    if (changed) {
+      var d = $('gpsMapDistance');
+      if (d) d.textContent = distanceLabelToday();
+    }
+  }
+
   // 카메라 알림 상수 — CameraStore / AppSettings 와 같은 값
   var ALERT_RADIUS_M = 150;
   var CANDIDATE_FACTOR = 2;
@@ -4077,6 +4450,7 @@
         lastGeoLat = c.latitude;
         lastGeoLon = c.longitude;
         lastGeoAt = pos.timestamp || nowMs;
+        try { trackAddPoint(c.latitude, c.longitude, pos.timestamp || nowMs); } catch (e) {}
         var watchHeading = (typeof c.heading === 'number' && isFinite(c.heading) && c.heading >= 0 && c.heading < 360) ? c.heading : null;
         if (watchHeading != null) {
           lastGeoHeading = watchHeading;
@@ -4761,6 +5135,7 @@
   loadPrefs();
   applyPrefsToUI();
   loadLocalRideDays();
+  loadTrack();
   loadPendingRide();
   loadRideSession();
   renderLedger();
@@ -4817,6 +5192,15 @@
     setDayRideMillis: setDayRideMillis,
     editDayRide: editDayRide,
     setDevMode: setDevMode,
+    openDayDetail: openDayDetail,
+    closeDayDetail: closeDayDetail,
+    daySheetOpen: isDaySheetOpen,
+    weekDayTotals: weekDayTotals,
+    weekDates: weekDates,
+    trackMeters: todayTrackMeters,
+    distanceLabelToday: distanceLabelToday,
+    trackAddPoint: trackAddPoint,
+    loadTrack: loadTrack,
     state: function () { return { cloud: cloud, local: localEntries, pending: pendingEntries, cameras: cameras.length, mapReady: !!map, myMarker: !!marker, naverAuthFailed: naverAuthFailed, mapCenter: (map && map.getCenter) ? map.getCenter().toString() : null, mapZoom: (map && map.getZoom) ? map.getZoom() : null }; }
   };
 
