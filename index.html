@@ -4246,7 +4246,7 @@
     }
     function toWgs84(x, y) {
       if (!isFinite(x) || !isFinite(y)) return [NaN, NaN];
-      var lat = 38 - (y - FN) / 111000;
+      var lat = 38 + (y - FN) / 111000;
       var lon = 128 + (x - FE) / (111320 * Math.cos(lat * Math.PI / 180));
       for (var i = 0; i < 12; i++) {
         var f = fromWgs84(lat, lon);
