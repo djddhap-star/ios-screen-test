@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<title>콜다오 iOS 사파리 테스트페이지</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom));
+    -webkit-text-size-adjust: 100%;
+    overflow-x: hidden;
+  }
+  header { padding: 0 2px; }
+  h1 { font-size: 18px; margin: 0 0 1px; letter-spacing: -0.01em; }
+  .sub { color: #94a3b8; font-size: 11.5px; margin: 0 0 8px; }
+
+  .tabs {
+    position: sticky; top: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    background: #0b1120;
+    padding: 6px 0 8px;
+  }
+  .tab {
+    font: inherit; font-weight: 700; font-size: 13px;
+    min-height: 44px; padding: 6px 4px;
+    border-radius: 11px; border: 1px solid #22314f;
+    background: #111c33; color: #94a3b8;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .tab.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+
+  .card {
+    background: #111c33;
+    border: 1px solid #22314f;
+    border-radius: 14px;
+    padding: 11px 12px;
+    margin-bottom: 9px;
+  }
+  .card h2 { font-size: 12.5px; font-weight: 700; color: #93c5fd; margin: 0 0 7px; letter-spacing: 0.01em; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; }
+  .kv .k { color: #94a3b8; flex: 0 0 auto; }
+  .kv .v { text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .badge.ok { background: #064e3b; color: #6ee7b7; }
+  .badge.no { background: #7f1d1d; color: #fca5a5; }
+  .badge.wait { background: #3f3a12; color: #fde68a; }
+  .badge.gray { background: #1e293b; color: #94a3b8; }
+  .badge.blue { background: #1e3a8a; color: #93c5fd; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+  button.btn {
+    font: inherit; font-weight: 700; font-size: 15px;
+    border: none; border-radius: 12px;
+    padding: 12px 8px; min-height: 50px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button.btn:disabled { opacity: 0.4; cursor: default; }
+  button.btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-secondary { background: #334155; color: #e2e8f0; }
+  .btn-danger { background: #7f1d1d; color: #fecaca; }
+  .btn-ghost { background: #1e293b; color: #cbd5e1; }
+
+  .share-layout { display: flex; gap: 10px; align-items: flex-start; }
+  .video-wrap {
+    flex: 0 0 auto; width: 86px;
+    border-radius: 10px; overflow: hidden;
+    background: #000; border: 1px solid #22314f;
+  }
+  #preview { display: block; width: 100%; height: auto; background: #000; min-height: 54px; }
+  .stats { flex: 1 1 auto; min-width: 0; }
+  .stats .kv { font-size: 12px; }
+  .big-num { font-size: 15px; font-weight: 700; color: #f8fafc; }
+  .hint { color: #94a3b8; font-size: 11.5px; margin: 6px 0 0; }
+  .hint b { color: #e2e8f0; }
+
+  .thumb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .thumb {
+    position: relative; background: #000; border-radius: 8px; overflow: hidden;
+    border: 1px solid #22314f; aspect-ratio: 9 / 16;
+  }
+  .thumb img { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .thumb .cap {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: rgba(2, 6, 23, 0.8);
+    font-size: 9px; line-height: 1.25; padding: 3px 2px;
+    text-align: center; font-variant-numeric: tabular-nums; color: #e2e8f0;
+    white-space: pre-line;
+  }
+  .empty-note { color: #64748b; font-size: 12px; text-align: center; padding: 12px 0; }
+
+  #log {
+    background: #020617; border: 1px solid #1e293b; border-radius: 10px;
+    padding: 8px 9px; height: 190px; overflow-y: auto;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10.5px; line-height: 1.5;
+    -webkit-overflow-scrolling: touch;
+  }
+  .log-line { word-break: break-word; }
+  .log-line .ts { color: #64748b; }
+  .log-line.err { color: #fca5a5; }
+  .log-line.warn { color: #fde68a; }
+  .log-line.ok { color: #6ee7b7; }
+  .log-line.info { color: #cbd5e1; }
+
+  /* OCR card */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+  .switch-label { font-size: 13.5px; font-weight: 700; color: #e2e8f0; }
+  .switch-label small { display: block; font-weight: 400; color: #94a3b8; font-size: 11px; }
+  .switch { position: relative; flex: 0 0 auto; width: 54px; height: 32px; }
+  .switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 2; }
+  .switch .track {
+    position: absolute; inset: 0; border-radius: 999px; background: #334155;
+    transition: background 0.18s;
+  }
+  .switch .track::after {
+    content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px;
+    border-radius: 50%; background: #f8fafc; transition: transform 0.18s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+  .switch input:checked + .track { background: #2563eb; }
+  .switch input:checked + .track::after { transform: translateX(22px); }
+  .switch input:disabled + .track { opacity: 0.5; }
+
+  .counter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .counter {
+    background: #0b1428; border: 1px solid #22314f; border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .counter .lab { color: #94a3b8; font-size: 11px; }
+  .counter .val { font-size: 19px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .counter .val.won { color: #6ee7b7; }
+
+  #ocrText {
+    margin: 8px 0 0; background: #020617; border: 1px solid #1e293b; border-radius: 10px;
+    padding: 8px 9px; min-height: 54px; max-height: 150px; overflow-y: auto;
+    font-size: 12px; white-space: pre-wrap; word-break: break-word; color: #cbd5e1;
+  }
+  .ocr-progress { height: 5px; border-radius: 99px; background: #1e293b; overflow: hidden; margin-top: 6px; display: none; }
+  .ocr-progress > div { height: 100%; width: 0%; background: #3b82f6; transition: width 0.2s; }
+
+  /* Ledger */
+  .ledger-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .ledger-form input {
+    font: inherit; font-size: 15px; min-height: 48px;
+    background: #0b1428; color: #f8fafc; border: 1px solid #22314f;
+    border-radius: 11px; padding: 8px 10px; width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  .ledger-form input::placeholder { color: #64748b; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ledger-list { display: flex; flex-direction: column; gap: 6px; }
+  .ledger-item {
+    display: flex; align-items: center; gap: 8px;
+    background: #0b1428; border: 1px solid #22314f; border-radius: 10px;
+    padding: 7px 8px 7px 10px;
+  }
+  .ledger-item .l-main { flex: 1 1 auto; min-width: 0; }
+  .ledger-item .l-top { font-size: 12.5px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .ledger-item .l-time { color: #94a3b8; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .ledger-item .l-note { font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ledger-item .l-amt { font-weight: 800; font-size: 14px; color: #6ee7b7; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ledger-item .del {
+    flex: 0 0 auto; width: 40px; height: 40px; min-height: 40px;
+    border: none; border-radius: 9px; background: #1e293b; color: #fca5a5;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+
+  /* GPS */
+  #map { height: 340px; width: 100%; border-radius: 12px; border: 1px solid #22314f; background: #0b1428; overflow: hidden; }
+  .leaflet-container { background: #0b1428; font-family: inherit; }
+  .gps-dot { width: 16px; height: 16px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(59,130,246,0.45); }
+  .map-note { font-size: 10.5px; color: #94a3b8; margin-top: 4px; text-align: right; }
+  .map-note a { color: #60a5fa; }
+  .gps-status-ok { color: #6ee7b7; }
+  .gps-status-err { color: #fca5a5; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>콜다오 iOS 사파리 테스트페이지</h1>
+    <p class="sub">화면공유·OCR · 임시 장부 · GPS 지도</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="테스트 탭">
+    <button class="tab active" type="button" data-tab="share" role="tab" aria-selected="true">화면공유·OCR</button>
+    <button class="tab" type="button" data-tab="ledger" role="tab" aria-selected="false">임시 장부</button>
+    <button class="tab" type="button" data-tab="gps" role="tab" aria-selected="false">GPS 지도</button>
+  </nav>
+
+  <!-- ===================== TAB 1: 화면공유 & OCR ===================== -->
+  <section id="tab-share" class="tab-panel">
+
+    <div class="card">
+      <h2>기기 · 브라우저</h2>
+      <div class="kv"><span class="k">getDisplayMedia</span><span class="v" id="supportBadge"><span class="badge wait">확인 중</span></span></div>
+      <div class="kv"><span class="k">보안 컨텍스트(HTTPS)</span><span class="v" id="secureCtx">-</span></div>
+      <div class="kv"><span class="k">플랫폼</span><span class="v" id="platform">-</span></div>
+      <div class="kv"><span class="k">화면</span><span class="v" id="screenInfo">-</span></div>
+      <div class="kv"><span class="k">User-Agent</span><span class="v" id="ua" style="font-size:10.5px;color:#94a3b8">-</span></div>
+    </div>
+
+    <div class="btn-row">
+      <button id="startBtn" class="btn btn-primary" type="button">화면 공유 시작</button>
+      <button id="stopBtn" class="btn btn-secondary" type="button" disabled>공유 중지</button>
+    </div>
+
+    <div class="card">
+      <h2>공유 상태</h2>
+      <div class="share-layout">
+        <div class="video-wrap">
+          <video id="preview" autoplay playsinline muted></video>
+        </div>
+        <div class="stats">
+          <div class="kv"><span class="k">트랙 상태</span><span class="v" id="trackState"><span class="badge gray">대기</span></span></div>
+          <div class="kv"><span class="k">해상도</span><span class="v" id="resolution">-</span></div>
+          <div class="kv"><span class="k">ended 시각</span><span class="v" id="endedAt">-</span></div>
+          <div class="kv"><span class="k">캡처 횟수</span><span class="v big-num" id="capCount">0</span></div>
+          <div class="kv"><span class="k">마지막 캡처</span><span class="v" id="lastCapAt">-</span></div>
+          <div class="kv"><span class="k">평균 밝기</span><span class="v" id="lastBrightness">-</span></div>
+          <div class="kv"><span class="k">페이지 상태</span><span class="v" id="visState">visible</span></div>
+        </div>
+      </div>
+      <p class="hint">공유 중 2초마다 <b>&lt;video&gt;</b> 프레임을 캡처합니다. 다른 앱(배민커넥트·쿠팡이츠)으로 10초 정도 나갔다가 돌아와 아래 썸네일을 확인하세요.</p>
+    </div>
+
+    <div class="card">
+      <h2>최근 캡처 프레임 (최대 6장)</h2>
+      <div id="thumbGrid" class="thumb-grid"></div>
+      <div id="thumbEmpty" class="empty-note">아직 캡처된 프레임이 없습니다.</div>
+    </div>
+
+    <div class="card">
+      <h2>OCR 글자읽기 (Tesseract.js · kor+eng)</h2>
+      <div class="switch-row">
+        <span class="switch-label">OCR 글자읽기 켜기<small>켜면 캡처 프레임을 한국어+영어로 읽습니다 (첫 로딩 몇 초 소요)</small></span>
+        <label class="switch" aria-label="OCR 글자읽기 켜기">
+          <input type="checkbox" id="ocrToggle">
+          <span class="track"></span>
+        </label>
+      </div>
+      <div class="kv" style="margin-top:4px"><span class="k">OCR 상태</span><span class="v" id="ocrStatus"><span class="badge gray">꺼짐</span></span></div>
+      <div class="kv"><span class="k">OCR 처리 횟수</span><span class="v" id="ocrCount">0</span></div>
+      <div class="ocr-progress" id="ocrProgressWrap"><div id="ocrProgressBar"></div></div>
+
+      <div class="counter-row">
+        <div class="counter">
+          <div class="lab">오늘 건수 (테스트)</div>
+          <div class="val" id="todayCount">0</div>
+        </div>
+        <div class="counter">
+          <div class="lab">오늘 누적 금액 (테스트)</div>
+          <div class="val won" id="todayAmount">0원</div>
+        </div>
+      </div>
+
+      <div id="ocrText" aria-live="polite">OCR 결과 텍스트가 여기에 표시됩니다.</div>
+      <p class="hint"><b>배달완료</b>·<b>수락</b> 같은 단어와 <b>원</b> 금액이 함께 잡히면 오늘 건수와 누적 금액이 오르고 임시 장부에도 기록됩니다.</p>
+    </div>
+
+    <div class="card">
+      <h2>실시간 로그 <span id="logCount" style="color:#64748b;font-weight:400"></span></h2>
+      <div id="log" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: 임시 장부 ===================== -->
+  <section id="tab-ledger" class="tab-panel" hidden>
+    <div class="card">
+      <h2>합계</h2>
+      <div class="summary-grid">
+        <div class="counter">
+          <div class="lab">오늘 건수</div>
+          <div class="val" id="ledgerTodayCount">0</div>
+        </div>
+        <div class="counter">
+          <div class="lab">오늘 금액</div>
+          <div class="val won" id="ledgerTodayAmount">0원</div>
+        </div>
+        <div class="counter">
+          <div class="lab">전체 건수</div>
+          <div class="val" id="ledgerAllCount">0</div>
+        </div>
+        <div class="counter">
+          <div class="lab">전체 금액</div>
+          <div class="val won" id="ledgerAllAmount">0원</div>
+        </div>
+      </div>
+      <p class="hint">이 테스트페이지의 <b>localStorage</b>에 저장됩니다. OCR로 잡힌 건과 수동 추가 건이 함께 쌓입니다.</p>
+    </div>
+
+    <div class="card">
+      <h2>수동 추가</h2>
+      <div class="ledger-form">
+        <input id="manualAmount" type="text" inputmode="numeric" placeholder="금액 (예: 3500)" aria-label="금액">
+        <input id="manualNote" type="text" placeholder="메모 (선택)" aria-label="메모">
+      </div>
+      <div class="btn-row" style="grid-template-columns: 1.4fr 1fr; margin-bottom:0">
+        <button id="manualAddBtn" class="btn btn-primary" type="button">+1건 테스트</button>
+        <button id="ledgerClearBtn" class="btn btn-danger" type="button">전체 비우기</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>기록 <span id="ledgerListCount" style="color:#64748b;font-weight:400"></span></h2>
+      <div id="ledgerList" class="ledger-list"></div>
+      <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. "+1건 테스트"를 누르거나 OCR을 켜 보세요.</div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 3: GPS 지도 ===================== -->
+  <section id="tab-gps" class="tab-panel" hidden>
+    <div class="card">
+      <h2>내 위치</h2>
+      <div class="btn-row" style="margin-bottom:9px">
+        <button id="geoStartBtn" class="btn btn-primary" type="button">내 위치 켜기</button>
+        <button id="geoStopBtn" class="btn btn-secondary" type="button" disabled>위치 끄기</button>
+      </div>
+      <div class="kv"><span class="k">상태</span><span class="v" id="geoStatus"><span class="badge gray">대기</span></span></div>
+      <div class="kv"><span class="k">위도, 경도</span><span class="v" id="geoCoord">-</span></div>
+      <div class="kv"><span class="k">정확도</span><span class="v" id="geoAccuracy">-</span></div>
+      <div class="kv"><span class="k">속도 / 방향</span><span class="v" id="geoSpeed">-</span></div>
+      <div class="kv"><span class="k">마지막 갱신</span><span class="v" id="geoTime">-</span></div>
+      <div class="kv"><span class="k">수신 횟수</span><span class="v" id="geoCount">0</span></div>
+      <div class="kv"><span class="k">에러</span><span class="v" id="geoError">-</span></div>
+    </div>
+
+    <div class="card">
+      <h2>지도 (Leaflet · OpenStreetMap)</h2>
+      <div id="map"></div>
+      <div class="map-note">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+      <p class="hint" id="mapNote">"내 위치 켜기"를 누르면 사파리가 위치 권한을 묻습니다. 허용하면 현재 위치가 파란 점으로 표시되고 이동할 때마다 갱신됩니다.</p>
+    </div>
+  </section>
+
+<script>
+(function () {
+  'use strict';
+
+  var MAX_THUMBS = 6;
+  var CAPTURE_INTERVAL_MS = 2000;
+  var LEDGER_KEY = 'coldao_screen_test_ledger_v1';
+
+  function $(id) { return document.getElementById(id); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtClock(d) {
+    d = d || new Date();
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function fmtClockMs(d) {
+    d = d || new Date();
+    return fmtClock(d) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+  }
+  function fmtDateTime(ms) {
+    var d = new Date(ms);
+    return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + fmtClock(d);
+  }
+  function dateKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function fmtWon(n) {
+    return (Math.round(n) || 0).toLocaleString('ko-KR') + '원';
+  }
+
+  // ============ 공통 로그 ============
+  var logEl = $('log');
+  var logCountEl = $('logCount');
+  var logLines = 0;
+  function log(msg, cls) {
+    var line = document.createElement('div');
+    line.className = 'log-line ' + (cls || 'info');
+    var ts = document.createElement('span');
+    ts.className = 'ts';
+    ts.textContent = '[' + fmtClockMs() + '] ';
+    line.appendChild(ts);
+    line.appendChild(document.createTextNode(msg));
+    logEl.appendChild(line);
+    logLines++;
+    while (logEl.children.length > 300) logEl.removeChild(logEl.firstChild);
+    logCountEl.textContent = '(' + logLines + ')';
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // ============ 탭 전환 ============
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var panels = {
+    share: $('tab-share'),
+    ledger: $('tab-ledger'),
+    gps: $('tab-gps')
+  };
+  var currentTab = 'share';
+  function switchTab(name) {
+    if (!panels[name]) return;
+    currentTab = name;
+    tabButtons.forEach(function (b) {
+      var on = b.getAttribute('data-tab') === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Object.keys(panels).forEach(function (k) {
+      panels[k].hidden = (k !== name);
+    });
+    if (name === 'gps') {
+      ensureMap().then(function (map) {
+        if (map) setTimeout(function () { map.invalidateSize(); }, 60);
+      }).catch(function () {});
+    }
+    if (name === 'ledger') renderLedger();
+  }
+  tabButtons.forEach(function (b) {
+    b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+  });
+
+  // ============ 기기 정보 ============
+  var supported = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
+  $('supportBadge').innerHTML = supported
+    ? '<span class="badge ok">지원됨 ✓</span>'
+    : '<span class="badge no">미지원 ✗</span>';
+  $('secureCtx').innerHTML = window.isSecureContext
+    ? '<span class="badge ok">예</span>'
+    : '<span class="badge no">아니오</span>';
+  $('platform').textContent = (navigator.platform || '-');
+  $('screenInfo').textContent = window.screen.width + '×' + window.screen.height +
+    ' · DPR ' + (window.devicePixelRatio || 1) + ' · ' + window.innerWidth + '×' + window.innerHeight;
+  $('ua').textContent = navigator.userAgent;
+
+  log('페이지 로드 · getDisplayMedia ' + (supported ? '지원됨' : '미지원'), supported ? 'ok' : 'err');
+  log('UA: ' + navigator.userAgent);
+  log('screen ' + window.screen.width + '×' + window.screen.height + ' · DPR ' + (window.devicePixelRatio || 1) + ' · viewport ' + window.innerWidth + '×' + window.innerHeight);
+
+  // ============ 캔버스 ============
+  var capCanvas = document.createElement('canvas');     // OCR/캡처용 (최대 600px 폭)
+  var capCtx = capCanvas.getContext('2d', { willReadFrequently: true });
+  var thumbCanvas = document.createElement('canvas');   // 썸네일용 (폭 150px)
+  var thumbCtx = thumbCanvas.getContext('2d');
+  var tinyCanvas = document.createElement('canvas');
+  tinyCanvas.width = 32; tinyCanvas.height = 32;
+  var tinyCtx = tinyCanvas.getContext('2d', { willReadFrequently: true });
+
+  // ============ 화면 공유 상태 ============
+  var startBtn = $('startBtn');
+  var stopBtn = $('stopBtn');
+  var preview = $('preview');
+  var thumbGrid = $('thumbGrid');
+  var thumbEmpty = $('thumbEmpty');
+
+  var stream = null;
+  var videoTrack = null;
+  var captureTimer = null;
+  var capCount = 0;
+  var thumbs = [];
+  var hiddenAt = null;
+  var captureInFlight = false;
+
+  function setTrackState(state) {
+    var el = $('trackState');
+    if (state === 'live') el.innerHTML = '<span class="badge ok">live</span>';
+    else if (state === 'ended') el.innerHTML = '<span class="badge no">ended</span>';
+    else if (state === 'muted') el.innerHTML = '<span class="badge wait">muted</span>';
+    else if (state === 'stopped') el.innerHTML = '<span class="badge gray">중지됨</span>';
+    else el.innerHTML = '<span class="badge gray">대기</span>';
+  }
+
+  function updateResolution() {
+    if (preview.videoWidth > 0 && preview.videoHeight > 0) {
+      $('resolution').textContent = preview.videoWidth + ' × ' + preview.videoHeight;
+    } else {
+      $('resolution').textContent = '-';
+    }
+  }
+
+  function captureFrame() {
+    if (captureInFlight) return;
+    if (!stream || !videoTrack || videoTrack.readyState !== 'live') return;
+    if (preview.readyState < 2 || !preview.videoWidth || !preview.videoHeight) {
+      log('캡처 건너뜀 · video 프레임 준비 안 됨 (readyState=' + preview.readyState + ')', 'warn');
+      return;
+    }
+    captureInFlight = true;
+    try {
+      var vw = preview.videoWidth;
+      var vh = preview.videoHeight;
+
+      // cap canvas (OCR용, 최대 폭 600)
+      var scale = Math.min(1, 600 / vw);
+      var cw = Math.max(1, Math.round(vw * scale));
+      var ch = Math.max(1, Math.round(vh * scale));
+      if (capCanvas.width !== cw || capCanvas.height !== ch) {
+        capCanvas.width = cw;
+        capCanvas.height = ch;
+      }
+      capCtx.drawImage(preview, 0, 0, cw, ch);
+
+      // brightness (32x32)
+      tinyCtx.drawImage(preview, 0, 0, 32, 32);
+      var data = tinyCtx.getImageData(0, 0, 32, 32).data;
+      var sum = 0;
+      var n = data.length / 4;
+      for (var i = 0; i < data.length; i += 4) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+      var brightness = Math.round((sum / n) * 10) / 10;
+
+      // thumbnail
+      var url = '';
+      try {
+        var tw = 150;
+        var th = Math.max(1, Math.round(tw * vh / vw));
+        thumbCanvas.width = tw;
+        thumbCanvas.height = th;
+        thumbCtx.drawImage(capCanvas, 0, 0, tw, th);
+        url = thumbCanvas.toDataURL('image/jpeg', 0.65);
+      } catch (e) {
+        log('썸네일 생성 실패: ' + (e && e.name) + ' ' + (e && e.message), 'warn');
+      }
+
+      capCount++;
+      var now = new Date();
+      $('capCount').textContent = String(capCount);
+      $('lastCapAt').textContent = fmtClock(now);
+      $('lastBrightness').textContent = brightness.toFixed(1) + (brightness < 0.5 ? ' (검은 화면)' : '');
+      updateResolution();
+
+      addThumb(url, now, vw, vh, brightness);
+      log('캡처 #' + capCount + ' · ' + fmtClock(now) + ' · ' + vw + '×' + vh + ' · 밝기 ' + brightness.toFixed(1), brightness < 0.5 ? 'warn' : 'ok');
+
+      // OCR (켜져 있고 worker 준비됐을 때만)
+      if (ocrEnabled && ocrWorker && !ocrBusy) {
+        runOcrOnFrame(capCanvas);
+      }
+    } catch (e) {
+      log('캡처 오류: ' + (e && e.name ? e.name + ' · ' : '') + (e && e.message ? e.message : String(e)), 'err');
+    } finally {
+      captureInFlight = false;
+    }
+  }
+
+  function addThumb(url, when, vw, vh, brightness) {
+    thumbs.push({ url: url, time: fmtClock(when), vw: vw, vh: vh, brightness: brightness });
+    while (thumbs.length > MAX_THUMBS) thumbs.shift();
+    renderThumbs();
+  }
+
+  function renderThumbs() {
+    thumbGrid.textContent = '';
+    if (thumbs.length === 0) {
+      thumbEmpty.style.display = '';
+      return;
+    }
+    thumbEmpty.style.display = 'none';
+    for (var i = thumbs.length - 1; i >= 0; i--) {
+      var t = thumbs[i];
+      var wrap = document.createElement('div');
+      wrap.className = 'thumb';
+      if (t.url) {
+        var img = document.createElement('img');
+        img.alt = t.time + ' 캡처';
+        img.src = t.url;
+        wrap.appendChild(img);
+      } else {
+        var ph = document.createElement('div');
+        ph.style.cssText = 'color:#64748b;font-size:10px;padding:6px;text-align:center';
+        ph.textContent = '이미지 없음';
+        wrap.appendChild(ph);
+      }
+      var cap = document.createElement('div');
+      cap.className = 'cap';
+      cap.textContent = t.time + '\n' + t.vw + '×' + t.vh + ' · 밝기 ' + t.brightness.toFixed(1);
+      wrap.appendChild(cap);
+      thumbGrid.appendChild(wrap);
+    }
+  }
+
+  function stopCaptureLoop() {
+    if (captureTimer !== null) {
+      clearInterval(captureTimer);
+      captureTimer = null;
+    }
+  }
+  function startCaptureLoop() {
+    stopCaptureLoop();
+    captureTimer = setInterval(captureFrame, CAPTURE_INTERVAL_MS);
+    log('캡처 루프 시작 (2초 간격)');
+  }
+
+  function cleanupStream() {
+    stopCaptureLoop();
+    if (videoTrack) {
+      try {
+        videoTrack.removeEventListener('ended', onTrackEnded);
+        videoTrack.removeEventListener('mute', onTrackMute);
+        videoTrack.removeEventListener('unmute', onTrackUnmute);
+      } catch (e) {}
+      videoTrack = null;
+    }
+    if (stream) {
+      try {
+        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      } catch (e) {}
+      stream = null;
+    }
+    try { preview.srcObject = null; } catch (e) {}
+  }
+
+  function onTrackEnded() {
+    var now = new Date();
+    $('endedAt').textContent = fmtClockMs(now);
+    setTrackState('ended');
+    log('⛔ 트랙 ended 이벤트 발생 · ' + fmtClockMs(now), 'err');
+    stopCaptureLoop();
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+  }
+  function onTrackMute() {
+    log('트랙 mute 이벤트 (백그라운드 전환 등)', 'warn');
+    setTrackState('muted');
+  }
+  function onTrackUnmute() {
+    log('트랙 unmute 이벤트 (복귀)', 'ok');
+    if (videoTrack && videoTrack.readyState === 'live') setTrackState('live');
+  }
+
+  function requestDisplayMedia() {
+    if (!supported) return Promise.reject(new Error('unsupported'));
+    var opts = { video: { frameRate: { ideal: 5, max: 10 } }, audio: false };
+    return navigator.mediaDevices.getDisplayMedia(opts).catch(function (err) {
+      if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) throw err;
+      log('옵션 요청 거부됨 (' + (err && err.name) + ': ' + (err && err.message) + ') → 기본 옵션 { video: true } 으로 재시도', 'warn');
+      return navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    });
+  }
+
+  startBtn.addEventListener('click', function () {
+    if (stream) return;
+    startBtn.disabled = true;
+    log('▶ 화면 공유 시작 요청');
+    if (!supported) {
+      log('이 브라우저에서는 navigator.mediaDevices.getDisplayMedia를 사용할 수 없습니다.', 'err');
+      startBtn.disabled = false;
+      return;
+    }
+    requestDisplayMedia().then(function (s) {
+      stream = s;
+      var tracks = s.getTracks();
+      log('스트림 획득 · 트랙 ' + tracks.length + '개 (' + tracks.map(function (t) { return t.kind + ':' + t.readyState; }).join(', ') + ')', 'ok');
+
+      videoTrack = s.getVideoTracks()[0] || null;
+      if (!videoTrack) {
+        log('비디오 트랙이 없습니다.', 'err');
+        cleanupStream();
+        startBtn.disabled = false;
+        return;
+      }
+
+      videoTrack.addEventListener('ended', onTrackEnded);
+      videoTrack.addEventListener('mute', onTrackMute);
+      videoTrack.addEventListener('unmute', onTrackUnmute);
+
+      preview.srcObject = s;
+      var p = preview.play();
+      if (p && p.catch) p.catch(function (e) { log('preview.play() 실패: ' + (e && e.message), 'warn'); });
+
+      var settings = {};
+      try { settings = videoTrack.getSettings ? videoTrack.getSettings() : {}; } catch (e) {}
+      log('트랙 설정: ' + JSON.stringify(settings));
+      log('트랙 상태: ' + videoTrack.readyState + ' · label: ' + (videoTrack.label || '(없음)'));
+
+      setTrackState(videoTrack.readyState === 'live' ? 'live' : videoTrack.readyState);
+      $('endedAt').textContent = '-';
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+
+      var onLoaded = function () {
+        updateResolution();
+        log('video 메타데이터 로드 · ' + preview.videoWidth + '×' + preview.videoHeight, 'ok');
+        preview.removeEventListener('loadedmetadata', onLoaded);
+      };
+      preview.addEventListener('loadedmetadata', onLoaded);
+      if (preview.readyState >= 1) onLoaded();
+
+      setTimeout(function () { captureFrame(); }, 400);
+      startCaptureLoop();
+    }).catch(function (err) {
+      var name = (err && err.name) || 'Error';
+      var msg = (err && err.message) || String(err);
+      if (name === 'NotAllowedError' || name === 'AbortError') {
+        log('✖ 사용자가 취소했거나 권한이 거부됨 (' + name + ')', 'warn');
+      } else {
+        log('✖ getDisplayMedia 실패 · ' + name + ': ' + msg, 'err');
+      }
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    });
+  });
+
+  stopBtn.addEventListener('click', function () {
+    log('■ 공유 중지 버튼');
+    cleanupStream();
+    setTrackState('stopped');
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+  });
+
+  // ============ 탭 2: 임시 장부 (localStorage) ============
+  var ledger = [];
+  function loadLedger() {
+    try {
+      var raw = localStorage.getItem(LEDGER_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      ledger = Array.isArray(parsed) ? parsed.filter(function (x) { return x && typeof x === 'object'; }) : [];
+    } catch (e) {
+      ledger = [];
+    }
+  }
+  function saveLedger() {
+    try {
+      localStorage.setItem(LEDGER_KEY, JSON.stringify(ledger));
+    } catch (e) {
+      log('localStorage 저장 실패: ' + (e && e.message), 'err');
+    }
+  }
+  function addLedgerEntry(amount, source, note) {
+    var now = Date.now();
+    var entry = {
+      id: now + '-' + Math.floor(Math.random() * 1000),
+      ts: now,
+      date: dateKey(new Date(now)),
+      amount: Math.max(0, Math.round(Number(amount) || 0)),
+      source: source || '수동',
+      note: note || ''
+    };
+    ledger.unshift(entry);
+    if (ledger.length > 500) ledger.length = 500;
+    saveLedger();
+    renderLedger();
+    return entry;
+  }
+  function deleteLedgerEntry(id) {
+    ledger = ledger.filter(function (e) { return e.id !== id; });
+    saveLedger();
+    renderLedger();
+  }
+  function clearLedger() {
+    ledger = [];
+    saveLedger();
+    renderLedger();
+  }
+  function ledgerTotals() {
+    var today = dateKey();
+    var t = { todayCount: 0, todayAmount: 0, allCount: 0, allAmount: 0 };
+    ledger.forEach(function (e) {
+      var amt = Number(e.amount) || 0;
+      t.allCount++;
+      t.allAmount += amt;
+      if (e.date === today) {
+        t.todayCount++;
+        t.todayAmount += amt;
+      }
+    });
+    return t;
+  }
+  function renderLedger() {
+    var t = ledgerTotals();
+    $('todayCount').textContent = String(t.todayCount);
+    $('todayAmount').textContent = fmtWon(t.todayAmount);
+    $('ledgerTodayCount').textContent = String(t.todayCount);
+    $('ledgerTodayAmount').textContent = fmtWon(t.todayAmount);
+    $('ledgerAllCount').textContent = String(t.allCount);
+    $('ledgerAllAmount').textContent = fmtWon(t.allAmount);
+    $('ledgerListCount').textContent = '(' + t.allCount + '건)';
+
+    var list = $('ledgerList');
+    list.textContent = '';
+    if (ledger.length === 0) {
+      $('ledgerEmpty').style.display = '';
+      return;
+    }
+    $('ledgerEmpty').style.display = 'none';
+    ledger.forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'ledger-item';
+
+      var main = document.createElement('div');
+      main.className = 'l-main';
+
+      var top = document.createElement('div');
+      top.className = 'l-top';
+      var src = document.createElement('span');
+      src.className = 'badge ' + (e.source === 'OCR' ? 'blue' : 'gray');
+      src.textContent = e.source || '수동';
+      var time = document.createElement('span');
+      time.className = 'l-time';
+      time.textContent = fmtDateTime(e.ts);
+      top.appendChild(src);
+      top.appendChild(time);
+      main.appendChild(top);
+
+      if (e.note) {
+        var note = document.createElement('div');
+        note.className = 'l-note';
+        note.textContent = e.note;
+        main.appendChild(note);
+      }
+
+      var amt = document.createElement('div');
+      amt.className = 'l-amt';
+      amt.textContent = fmtWon(e.amount);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.setAttribute('aria-label', '삭제');
+      del.textContent = '✕';
+      del.addEventListener('click', function () { deleteLedgerEntry(e.id); });
+
+      row.appendChild(main);
+      row.appendChild(amt);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  $('manualAddBtn').addEventListener('click', function () {
+    var amtInput = $('manualAmount');
+    var noteInput = $('manualNote');
+    var raw = (amtInput.value || '').replace(/[^0-9]/g, '');
+    var amt = raw ? parseInt(raw, 10) : 0;
+    var note = (noteInput.value || '').trim();
+    var entry = addLedgerEntry(amt, '수동', note || '수동 테스트 추가');
+    log('수동 장부 추가 · ' + fmtWon(entry.amount) + (note ? ' · ' + note : ''), 'ok');
+    amtInput.value = '';
+    noteInput.value = '';
+  });
+
+  $('ledgerClearBtn').addEventListener('click', function () {
+    if (ledger.length === 0) { log('장부가 이미 비어 있습니다.', 'info'); return; }
+    if (window.confirm) {
+      var ok = window.confirm('임시 장부 기록 ' + ledger.length + '건을 모두 지울까요?');
+      if (!ok) return;
+    }
+    clearLedger();
+    log('임시 장부 전체 비움', 'warn');
+  });
+
+  // ============ OCR (Tesseract.js, 켤 때만 로드) ============
+  var ocrToggle = $('ocrToggle');
+  var ocrEnabled = false;
+  var ocrWorker = null;
+  var ocrBusy = false;
+  var ocrCount = 0;
+  var ocrInitPromise = null;
+  var lastOcrText = '';
+  var lastCounted = { sig: '', ts: 0 };
+
+  function setOcrStatusBadge(text, kind) {
+    $('ocrStatus').innerHTML = '<span class="badge ' + kind + '">' + text + '</span>';
+  }
+  function setOcrProgress(pct) {
+    var wrap = $('ocrProgressWrap');
+    if (pct === null) { wrap.style.display = 'none'; return; }
+    wrap.style.display = 'block';
+    $('ocrProgressBar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var existing = document.querySelector('script[data-src="' + src + '"]');
+      if (existing) {
+        if (existing.dataset.loaded === '1') return resolve();
+        existing.addEventListener('load', function () { resolve(); });
+        existing.addEventListener('error', function () { reject(new Error('스크립트 로드 실패: ' + src)); });
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.setAttribute('data-src', src);
+      s.addEventListener('load', function () { s.dataset.loaded = '1'; resolve(); });
+      s.addEventListener('error', function () { reject(new Error('스크립트 로드 실패: ' + src)); });
+      document.head.appendChild(s);
+    });
+  }
+
+  function initOcr() {
+    if (ocrWorker) return Promise.resolve(ocrWorker);
+    if (ocrInitPromise) return ocrInitPromise;
+    setOcrStatusBadge('로딩 중…', 'wait');
+    setOcrProgress(0);
+    log('Tesseract.js 스크립트 로드 시작 (CDN)');
+    ocrInitPromise = loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js')
+      .then(function () {
+        if (typeof Tesseract === 'undefined') throw new Error('Tesseract 전역 객체 없음');
+        log('Tesseract.js 로드 완료 · kor+eng 언어팩 다운로드 시작');
+        return Tesseract.createWorker('kor+eng', 1, {
+          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/',
+          logger: function (m) {
+            if (!m) return;
+            if (typeof m.progress === 'number') setOcrProgress(Math.round(m.progress * 100));
+            if (m.status && (m.status.indexOf('load ') === 0 || m.status.indexOf('initializ') === 0)) {
+              setOcrStatusBadge(m.status + '…', 'wait');
+            }
+          }
+        });
+      })
+      .then(function (worker) {
+        ocrWorker = worker;
+        setOcrProgress(null);
+        setOcrStatusBadge('준비됨', 'ok');
+        log('OCR worker 준비 완료 (kor+eng)', 'ok');
+        return worker;
+      })
+      .catch(function (err) {
+        setOcrProgress(null);
+        ocrInitPromise = null;
+        ocrWorker = null;
+        ocrEnabled = false;
+        ocrToggle.checked = false;
+        setOcrStatusBadge('실패', 'no');
+        log('OCR 초기화 실패: ' + (err && err.message ? err.message : String(err)), 'err');
+        throw err;
+      });
+    return ocrInitPromise;
+  }
+
+  ocrToggle.addEventListener('change', function () {
+    if (ocrToggle.checked) {
+      ocrEnabled = true;
+      log('OCR 글자읽기 켜짐');
+      initOcr().then(function () {
+        log('OCR 준비됨 · 다음 캡처부터 글자를 읽습니다', 'ok');
+      }).catch(function () {});
+    } else {
+      ocrEnabled = false;
+      setOcrStatusBadge(ocrWorker ? '꺼짐 (대기)' : '꺼짐', 'gray');
+      log('OCR 글자읽기 꺼짐');
+    }
+  });
+
+  var COMPLETE_RE = /(배달\s*완료|배달완료|수락\s*완료|수락|픽업\s*완료|운행\s*완료)/;
+  var AMOUNT_RE = /([0-9]{1,3}(?:[,\s][0-9]{3})+|[0-9]{3,6})\s*원/g;
+
+  function extractAmounts(text) {
+    var out = [];
+    var m;
+    AMOUNT_RE.lastIndex = 0;
+    while ((m = AMOUNT_RE.exec(text)) !== null) {
+      var v = parseInt(m[1].replace(/[^0-9]/g, ''), 10);
+      if (v > 0 && v < 1000000) out.push(v);
+    }
+    return out;
+  }
+
+  function runOcrOnFrame(canvas) {
+    ocrBusy = true;
+    ocrWorker.recognize(canvas).then(function (res) {
+      ocrCount++;
+      $('ocrCount').textContent = String(ocrCount);
+      var text = (res && res.data && res.data.text) ? res.data.text : '';
+      var compact = text.replace(/\s+/g, ' ').trim();
+      lastOcrText = compact;
+
+      var box = $('ocrText');
+      if (compact) {
+        box.textContent = '#' + ocrCount + ' · ' + fmtClock() + '\n' + compact.slice(0, 600);
+      } else {
+        box.textContent = '#' + ocrCount + ' · ' + fmtClock() + ' · (읽힌 글자 없음)';
+      }
+
+      var hasComplete = COMPLETE_RE.test(compact);
+      var amounts = extractAmounts(compact);
+      var amount = amounts.length ? Math.max.apply(null, amounts) : 0;
+
+      log('OCR #' + ocrCount + ' · 글자 ' + compact.length + '자 · ' +
+        (hasComplete ? '완료/수락 키워드 감지' : '키워드 없음') +
+        (amounts.length ? ' · 금액 ' + amounts.join(', ') : ' · 금액 없음'),
+        hasComplete ? 'ok' : 'info');
+
+      if (hasComplete) {
+        var sig = compact.replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 120);
+        var now = Date.now();
+        if (lastCounted.sig === sig && (now - lastCounted.ts) < 60000) {
+          log('OCR 자동집계 중복 무시 (같은 화면 60초 이내)', 'warn');
+        } else {
+          lastCounted = { sig: sig, ts: now };
+          var addAmount = amount > 0 ? amount : 0;
+          var noteText = (compact.slice(0, 60) || 'OCR 감지');
+          addLedgerEntry(addAmount, 'OCR', noteText);
+          log('✅ OCR 자동집계 +1건 · ' + fmtWon(addAmount) + (amount > 0 ? '' : ' (금액 미검출)'), 'ok');
+        }
+      }
+    }).catch(function (err) {
+      log('OCR 인식 오류: ' + (err && err.message ? err.message : String(err)), 'err');
+    }).then(function () {
+      ocrBusy = false;
+    });
+  }
+
+  // ============ 백그라운드 / 라이프사이클 로그 ============
+  document.addEventListener('visibilitychange', function () {
+    var st = document.visibilityState;
+    $('visState').textContent = st;
+    if (st === 'hidden') {
+      hiddenAt = Date.now();
+      log('👋 백그라운드 진입 (visibilitychange → hidden)' + (videoTrack ? ' · track=' + videoTrack.readyState + ' · muted=' + videoTrack.muted : ''), 'warn');
+    } else if (st === 'visible') {
+      var away = hiddenAt ? ((Date.now() - hiddenAt) / 1000).toFixed(1) : '?';
+      hiddenAt = null;
+      log('👀 사파리 복귀 (visibilitychange → visible) · 백그라운드 체류 ' + away + '초' + (videoTrack ? ' · track=' + videoTrack.readyState + ' · muted=' + videoTrack.muted : ''), 'ok');
+      updateResolution();
+    }
+  });
+  window.addEventListener('pagehide', function () { log('pagehide 이벤트', 'warn'); });
+  window.addEventListener('pageshow', function (e) { log('pageshow 이벤트 (persisted=' + (e.persisted ? 'true' : 'false') + ')', 'ok'); });
+  document.addEventListener('freeze', function () { log('freeze 이벤트', 'warn'); }, { passive: true });
+  document.addEventListener('resume', function () { log('resume 이벤트', 'ok'); }, { passive: true });
+  preview.addEventListener('pause', function () { log('video pause 이벤트', 'warn'); });
+  preview.addEventListener('play', function () { log('video play 이벤트', 'ok'); });
+  preview.addEventListener('error', function () { log('video error 이벤트', 'err'); });
+  window.addEventListener('beforeunload', function () { cleanupStream(); });
+
+  // ============ 탭 3: GPS 지도 (Leaflet, 탭 열 때 로드) ============
+  var LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  var LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  var map = null;
+  var mapPromise = null;
+  var marker = null;
+  var accuracyCircle = null;
+  var trail = null;
+  var trailPoints = [];
+  var watchId = null;
+  var geoCount = 0;
+  var firstFix = true;
+
+  function ensureLeafletCss() {
+    if (document.querySelector('link[data-leaflet]')) return;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = LEAFLET_CSS;
+    link.setAttribute('data-leaflet', '1');
+    document.head.appendChild(link);
+  }
+
+  function ensureMap() {
+    if (map) return Promise.resolve(map);
+    if (mapPromise) return mapPromise;
+    ensureLeafletCss();
+    log('[GPS] Leaflet 로드 시작 (CDN)');
+    mapPromise = loadScript(LEAFLET_JS).then(function () {
+      if (typeof L === 'undefined') throw new Error('Leaflet 전역 객체 없음');
+      map = L.map('map', { zoomControl: true, attributionControl: true }).setView([36.6424, 127.4890], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+      trail = L.polyline([], { color: '#3b82f6', weight: 4, opacity: 0.7 }).addTo(map);
+      log('[GPS] 지도 초기화 완료', 'ok');
+      if (navigator.geolocation) {
+        $('mapNote').textContent = '지도 준비 완료. "내 위치 켜기"를 누르면 현재 위치가 표시됩니다.';
+      }
+      return map;
+    }).catch(function (err) {
+      mapPromise = null;
+      log('[GPS] 지도 로드 실패: ' + (err && err.message ? err.message : String(err)), 'err');
+      $('mapNote').textContent = '지도를 불러오지 못했습니다 (네트워크/차단 확인).';
+      throw err;
+    });
+    return mapPromise;
+  }
+
+  function geoErrorText(err) {
+    if (!err) return '알 수 없는 오류';
+    if (err.code === 1) return 'PERMISSION_DENIED · 위치 권한이 거부되었습니다 (사파리 설정 > 위치 서비스 확인)';
+    if (err.code === 2) return 'POSITION_UNAVAILABLE · 위치를 확인할 수 없습니다';
+    if (err.code === 3) return 'TIMEOUT · 위치 응답 시간 초과';
+    return (err.message || '알 수 없는 오류');
+  }
+
+  $('geoStartBtn').addEventListener('click', function () {
+    if (!('geolocation' in navigator)) {
+      $('geoStatus').innerHTML = '<span class="badge no">미지원</span>';
+      $('geoError').textContent = 'navigator.geolocation 없음';
+      log('[GPS] geolocation 미지원', 'err');
+      return;
+    }
+    if (!window.isSecureContext) {
+      log('[GPS] HTTPS가 아니면 위치 권한이 거부될 수 있습니다', 'warn');
+    }
+    ensureMap().catch(function () {});
+    if (watchId !== null) return;
+
+    $('geoStartBtn').disabled = true;
+    $('geoStopBtn').disabled = false;
+    $('geoError').textContent = '-';
+    $('geoStatus').innerHTML = '<span class="badge wait">권한 요청/수신 대기…</span>';
+    log('[GPS] watchPosition 시작 (enableHighAccuracy=true)');
+
+    watchId = navigator.geolocation.watchPosition(function (pos) {
+      var c = pos.coords;
+      geoCount++;
+      $('geoCount').textContent = String(geoCount);
+      $('geoCoord').textContent = c.latitude.toFixed(6) + ', ' + c.longitude.toFixed(6);
+      $('geoAccuracy').textContent = (c.accuracy != null ? '±' + Math.round(c.accuracy) + 'm' : '-');
+      var spd = (c.speed != null) ? (c.speed * 3.6).toFixed(1) + ' km/h' : '-';
+      var hdg = (c.heading != null) ? Math.round(c.heading) + '°' : '-';
+      $('geoSpeed').textContent = spd + ' / ' + hdg;
+      var t = new Date(pos.timestamp || Date.now());
+      $('geoTime').textContent = fmtClockMs(t);
+      $('geoStatus').innerHTML = '<span class="badge ok">수신 중</span>';
+      $('geoError').textContent = '-';
+      log('[GPS] 위치 수신 #' + geoCount + ' · ' + c.latitude.toFixed(5) + ',' + c.longitude.toFixed(5) +
+        ' · ±' + Math.round(c.accuracy || 0) + 'm', 'ok');
+
+      if (map) {
+        var latlng = [c.latitude, c.longitude];
+        if (!marker) {
+          marker = L.marker(latlng, {
+            icon: L.divIcon({ className: '', html: '<div class="gps-dot"></div>', iconSize: [22, 22], iconAnchor: [11, 11] })
+          }).addTo(map);
+        } else {
+          marker.setLatLng(latlng);
+        }
+        if (c.accuracy) {
+          if (!accuracyCircle) {
+            accuracyCircle = L.circle(latlng, { radius: c.accuracy, color: '#3b82f6', weight: 1, fillColor: '#3b82f6', fillOpacity: 0.15 }).addTo(map);
+          } else {
+            accuracyCircle.setLatLng(latlng);
+            accuracyCircle.setRadius(c.accuracy);
+          }
+        }
+        trailPoints.push(latlng);
+        if (trailPoints.length > 500) trailPoints.shift();
+        if (trail) trail.setLatLngs(trailPoints);
+
+        if (firstFix) {
+          firstFix = false;
+          map.setView(latlng, 16);
+        } else {
+          map.panTo(latlng);
+        }
+      }
+    }, function (err) {
+      var txt = geoErrorText(err);
+      $('geoError').textContent = txt;
+      $('geoStatus').innerHTML = '<span class="badge no">오류</span>';
+      log('[GPS] 위치 오류: ' + txt, 'err');
+      // permission denied or fatal: stop watching
+      if (err && (err.code === 1)) {
+        if (watchId !== null) {
+          try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+          watchId = null;
+        }
+        $('geoStartBtn').disabled = false;
+        $('geoStopBtn').disabled = true;
+      }
+    }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 });
+  });
+
+  $('geoStopBtn').addEventListener('click', function () {
+    if (watchId !== null) {
+      try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+      watchId = null;
+    }
+    $('geoStartBtn').disabled = false;
+    $('geoStopBtn').disabled = true;
+    $('geoStatus').innerHTML = '<span class="badge gray">꺼짐</span>';
+    log('[GPS] 위치 추적 중지');
+  });
+
+  // ============ 초기화 ============
+  loadLedger();
+  renderLedger();
+  log('임시 장부 로드 · ' + ledger.length + '건', ledger.length ? 'info' : 'info');
+})();
+</script>
+</body>
+</html>
