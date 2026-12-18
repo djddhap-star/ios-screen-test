@@ -3,283 +3,462 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#F4FAFA">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="콜다오">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <title>콜다오 iOS 웹앱 · 정산 자동인식 · 단속카메라 지도</title>
 <style>
-  :root { color-scheme: dark; }
+  /* ===== 콜다오 v1.53 (baemin-rate-tracker) 색·모양 토큰 그대로 ===== */
+  :root {
+    --brand: #2AC1BC;
+    --brand-dark: #17A9A4;
+    --brand-light: #E3F7F5;
+    --app-bg: #F4FAFA;
+    --accept: #12B76A;
+    --reject: #F04438;
+    --cancel: #B54708;
+    --cancel-yellow: #F7C948;
+    --call: #2E90FA;
+    --ink: #1B2B2A;
+    --ink-soft: #5F7370;
+    --white: #FFFFFF;
+    --track: #E4EEED;
+    --surface-soft: #F6FAFA;
+    --chip-accept-bg: #E4F8EE;
+    --chip-reject-bg: #FDECE9;
+    --chip-cancel-bg: #FDF3E5;
+    --hero-start: #ECF9F7;
+    --hero-end: #F4FAFA;
+    --dot-off: #B0BDBA;
+    --font-body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    --font-rider: "Jua", "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    --nav-h: 64px;
+    color-scheme: light;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
   body {
-    background: #0b1120;
-    color: #e2e8f0;
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    background: var(--app-bg);
+    color: var(--ink);
+    font-family: var(--font-body);
     font-size: 15px;
     line-height: 1.45;
-    padding: max(10px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom));
     -webkit-text-size-adjust: 100%;
     overflow-x: hidden;
+    min-height: 100vh;
   }
-  header { padding: 0 2px; }
-  .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .head-title { min-width: 0; }
-  h1 { font-size: 18px; margin: 0 0 1px; letter-spacing: -0.01em; }
-  h1 .ver { font-size: 11px; font-weight: 700; color: #93c5fd; background: #1e3a8a; border-radius: 6px; padding: 1px 5px; vertical-align: 2px; }
-  .sub { color: #94a3b8; font-size: 11.5px; margin: 0 0 8px; }
+  [hidden] { display: none !important; }
+  a { color: var(--brand-dark); }
+
+  /* ===== 상단 툴바 (MaterialToolbar) ===== */
+  .app-header {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--app-bg);
+    padding-top: env(safe-area-inset-top);
+    max-width: 480px; margin: 0 auto;
+  }
+  .toolbar {
+    height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 0 16px;
+  }
+  .toolbar-title {
+    margin: 0; min-width: 0;
+    font-family: var(--font-rider); font-size: 21px; font-weight: 400;
+    color: var(--ink); letter-spacing: 0.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   .acct-pill {
-    flex: 0 0 auto; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 0 0 auto; max-width: 56vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font: inherit; font-size: 11px; font-weight: 700;
-    min-height: 34px; border-radius: 999px; padding: 7px 10px;
-    border: 1px solid #22314f; background: #111c33; color: #94a3b8;
+    min-height: 30px; border-radius: 14px; padding: 5px 10px;
+    border: 1px solid var(--track); background: var(--white); color: var(--ink-soft);
     cursor: pointer; touch-action: manipulation;
   }
-  .acct-pill.on { background: #064e3b; border-color: #065f46; color: #6ee7b7; }
-  .acct-pill.err { background: #7f1d1d; border-color: #991b1b; color: #fecaca; }
+  .acct-pill.on { background: var(--brand-light); border-color: transparent; color: var(--brand-dark); }
+  .acct-pill.err { background: var(--chip-reject-bg); border-color: transparent; color: var(--reject); }
 
-  .tabs {
-    position: sticky; top: 0; z-index: 20;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
-    background: #0b1120;
-    padding: 6px 0 8px;
+  .app-main {
+    padding: 2px 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 26px);
+    max-width: 480px; margin: 0 auto; background: var(--app-bg);
+    min-height: calc(100vh - 54px);
   }
-  .tab {
-    font: inherit; font-weight: 700; font-size: 13px;
-    min-height: 44px; padding: 6px 4px;
-    border-radius: 11px; border: 1px solid #22314f;
-    background: #111c33; color: #94a3b8;
-    cursor: pointer; touch-action: manipulation;
-  }
-  .tab.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+  @media (min-width: 520px) { body { background: #DDEBE9; } }
+  .tab-panel[hidden] { display: none !important; }
 
+  /* ===== 카드 ===== */
   .card {
-    background: #111c33;
-    border: 1px solid #22314f;
-    border-radius: 14px;
-    padding: 11px 12px;
-    margin-bottom: 9px;
+    background: var(--white);
+    border: 1px solid var(--track);
+    border-radius: 22px;
+    padding: 12px 13px;
+    margin-bottom: 10px;
   }
-  .card h2 { font-size: 12.5px; font-weight: 700; color: #93c5fd; margin: 0 0 7px; letter-spacing: 0.01em; }
-  .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; }
-  .kv .k { color: #94a3b8; flex: 0 0 auto; }
-  .kv .v { text-align: right; word-break: break-word; font-variant-numeric: tabular-nums; min-width: 0; }
-  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
-  .badge.ok { background: #064e3b; color: #6ee7b7; }
-  .badge.no { background: #7f1d1d; color: #fca5a5; }
-  .badge.wait { background: #3f3a12; color: #fde68a; }
-  .badge.gray { background: #1e293b; color: #94a3b8; }
-  .badge.blue { background: #1e3a8a; color: #93c5fd; }
+  .card h2 {
+    font-family: var(--font-rider); font-size: 16px; font-weight: 400;
+    color: var(--ink); letter-spacing: 0.01em;
+    margin: 0 0 8px; line-height: 1.3;
+  }
+  .sub-h {
+    font-family: var(--font-rider); font-size: 14px; font-weight: 400;
+    color: var(--ink); margin: 12px 0 6px;
+  }
 
-  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+  /* ===== 히어로 카드 (그라데이션 + 라이더 배지 + 스위치 + 운행 버튼) ===== */
+  .card.hero {
+    background: linear-gradient(315deg, var(--hero-end), var(--hero-start));
+    border: none; border-radius: 24px;
+    padding: 13px 14px 12px;
+    box-shadow: 0 1px 2px rgba(27, 43, 42, 0.05);
+  }
+  .hero-top { display: flex; align-items: center; gap: 12px; }
+  .hero-thumb {
+    flex: 0 0 auto; width: 56px; height: 56px;
+    border-radius: 18px; object-fit: cover; background: #020610;
+    display: block;
+  }
+  .hero-main { flex: 1 1 auto; min-width: 0; }
+  .hero-title { font-family: var(--font-rider); font-size: 21px; color: var(--brand-dark); line-height: 1.2; }
+  .hero-status {
+    display: flex; align-items: center; gap: 5px;
+    margin-top: 3px; font-size: 12px; color: var(--ink-soft); min-width: 0;
+  }
+  .hero-status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--dot-off); }
+  .dot.on { background: var(--accept); }
+  .dot.wait { background: var(--cancel-yellow); }
+  .dot.err { background: var(--reject); }
+  .hero-desc { margin-top: 9px; font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; word-break: keep-all; }
+  .hero-desc b { color: var(--ink); }
+  .hero-btn { margin-top: 11px; width: 100%; height: 50px; min-height: 50px; border-radius: 16px; font-size: 15px; letter-spacing: 0.02em; }
+  .hero-btn + .hero-btn { margin-top: 8px; height: 44px; min-height: 44px; }
+  .hero-times { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
+  .hero-time-col { flex: 1 1 0; min-width: 0; }
+  .hero-time-col.right { text-align: right; }
+  .hero-time-col .lab { font-size: 11px; color: var(--ink-soft); }
+  .hero-time-col .val {
+    font-family: var(--font-rider); font-size: clamp(19px, 6vw, 23px);
+    line-height: 1.1; margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-time-col .val.brand { color: var(--brand-dark); }
+  .hero-time-col .val.ink { color: var(--ink); }
+  #todayCount::after {
+    content: "건"; font-family: var(--font-body); font-size: 11px; font-weight: 700;
+    color: var(--ink-soft); margin-left: 2px;
+  }
+
+  /* ===== 버튼 ===== */
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 0; }
+  .btn-row.lead { grid-template-columns: 1.4fr 1fr; }
   button.btn {
     font: inherit; font-weight: 700; font-size: 15px;
-    border: none; border-radius: 12px;
-    padding: 12px 8px; min-height: 50px;
-    cursor: pointer; touch-action: manipulation;
+    border: none; border-radius: 14px; min-height: 48px; padding: 10px 8px;
+    cursor: pointer; touch-action: manipulation; line-height: 1.25;
   }
   button.btn:disabled { opacity: 0.4; cursor: default; }
-  button.btn:active:not(:disabled) { transform: scale(0.98); }
-  .btn-primary { background: #2563eb; color: #fff; }
-  .btn-secondary { background: #334155; color: #e2e8f0; }
-  .btn-danger { background: #7f1d1d; color: #fecaca; }
-  .btn-ghost { background: #1e293b; color: #cbd5e1; }
+  button.btn:active:not(:disabled) { transform: scale(0.985); }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-brand { background: var(--brand); color: #fff; }
+  .btn-secondary { background: var(--brand-light); color: var(--brand-dark); }
+  .btn-tonal { background: var(--brand-light); color: var(--brand-dark); }
+  .btn-danger { background: var(--chip-reject-bg); color: var(--reject); }
+  .btn-ghost { background: var(--surface-soft); color: var(--brand-dark); border: 1px solid var(--track); }
 
+  /* ===== 정보 줄 · 뱃지 ===== */
+  .kv { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; padding: 3px 0; }
+  .kv .k { color: var(--ink-soft); flex: 0 0 auto; }
+  .kv .v { text-align: right; word-break: break-word; font-variant-numeric: tabular-nums; min-width: 0; color: var(--ink); }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 9px;
+    font-size: 11px; font-weight: 700; line-height: 1.35; white-space: nowrap;
+  }
+  .badge.ok { background: var(--chip-accept-bg); color: var(--accept); }
+  .badge.no { background: var(--chip-reject-bg); color: var(--reject); }
+  .badge.wait { background: var(--chip-cancel-bg); color: var(--cancel); }
+  .badge.gray { background: var(--track); color: var(--ink-soft); }
+  .badge.blue { background: #E7F2FE; color: var(--call); }
+  .hint { color: var(--ink-soft); font-size: 11.5px; margin: 6px 0 0; line-height: 1.5; }
+  .hint b { color: var(--ink); }
+  .hint.center { text-align: center; }
+  .empty-note { color: var(--ink-soft); font-size: 12px; text-align: center; padding: 12px 0; }
+
+  /* ===== 플랫폼별 정산 칩 ===== */
+  .platform-summary { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 10px;
+    background: var(--surface-soft); border: 1px solid var(--track); color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .platform-summary .chip:nth-child(1) { background: var(--brand-light); border-color: transparent; color: var(--brand-dark); }
+  .platform-summary .chip:nth-child(2) { background: #E7F2FE; border-color: transparent; color: var(--call); }
+  .platform-summary .chip:nth-child(3) { background: var(--track); border-color: transparent; color: var(--ink-soft); }
+
+  /* ===== OCR · 감지 박스 ===== */
+  .detect-box {
+    margin: 10px 0 0; background: var(--surface-soft); border: 1px solid var(--track);
+    border-radius: 14px; padding: 9px 10px; font-size: 12px; color: var(--ink-soft);
+    line-height: 1.45; word-break: break-word;
+  }
+  .detect-box b { color: var(--ink); }
+  .detect-box.hit { border-color: var(--accept); background: var(--chip-accept-bg); color: #0B7A46; font-weight: 700; }
+  .detect-box.hit b { color: inherit; }
+  .ocr-progress { height: 7px; border-radius: 99px; background: var(--track); overflow: hidden; margin-top: 8px; display: none; }
+  .ocr-progress > div { height: 100%; width: 0%; background: var(--accept); border-radius: 99px; transition: width 0.2s; }
+  #ocrText {
+    margin: 0; background: var(--surface-soft); border: 1px solid var(--track);
+    border-radius: 14px; padding: 9px 10px; min-height: 54px; max-height: 150px; overflow-y: auto;
+    font-size: 12px; white-space: pre-wrap; word-break: break-word; color: var(--ink);
+  }
+
+  /* ===== 아코디언 (디버그·상세 정보 접어 두기) ===== */
+  details.acc {
+    background: var(--white); border: 1px solid var(--track); border-radius: 18px;
+    margin-bottom: 10px; overflow: hidden;
+  }
+  details.acc > summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    padding: 13px 14px;
+    font-family: var(--font-rider); font-size: 15px; color: var(--ink);
+    -webkit-user-select: none; user-select: none;
+  }
+  details.acc > summary::-webkit-details-marker { display: none; }
+  details.acc > summary::after {
+    content: "▾"; margin-left: auto; font-size: 12px; color: var(--ink-soft);
+    transition: transform 0.15s;
+  }
+  details.acc[open] > summary::after { transform: rotate(180deg); }
+  details.acc .acc-body { padding: 0 13px 13px; }
+  .acc-count { font-family: var(--font-body); font-size: 11px; font-weight: 400; color: var(--ink-soft); }
+
+  /* ===== 화면 공유 · 썸네일 ===== */
   .share-layout { display: flex; gap: 10px; align-items: flex-start; }
   .video-wrap {
-    flex: 0 0 auto; width: 86px;
-    border-radius: 10px; overflow: hidden;
-    background: #000; border: 1px solid #22314f;
+    flex: 0 0 auto; width: 88px; border-radius: 14px; overflow: hidden;
+    background: #020610; border: 1px solid var(--track);
   }
-  #preview { display: block; width: 100%; height: auto; background: #000; min-height: 54px; }
+  #preview { display: block; width: 100%; height: auto; background: #020610; min-height: 54px; }
   .stats { flex: 1 1 auto; min-width: 0; }
   .stats .kv { font-size: 12px; }
-  .big-num { font-size: 15px; font-weight: 700; color: #f8fafc; }
-  .hint { color: #94a3b8; font-size: 11.5px; margin: 6px 0 0; }
-  .hint b { color: #e2e8f0; }
-
-  .thumb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .big-num { font-family: var(--font-rider); font-size: 17px; color: var(--ink); }
+  .thumb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
   .thumb {
-    position: relative; background: #000; border-radius: 8px; overflow: hidden;
-    border: 1px solid #22314f; aspect-ratio: 9 / 16;
+    position: relative; background: #020610; border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--track); aspect-ratio: 9 / 16;
   }
-  .thumb img { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .thumb img { display: block; width: 100%; height: 100%; object-fit: contain; background: #020610; }
   .thumb .cap {
     position: absolute; left: 0; right: 0; bottom: 0;
-    background: rgba(2, 6, 23, 0.8);
+    background: rgba(2, 6, 16, 0.78);
     font-size: 9px; line-height: 1.25; padding: 3px 2px;
-    text-align: center; font-variant-numeric: tabular-nums; color: #e2e8f0;
+    text-align: center; font-variant-numeric: tabular-nums; color: #F4FAFA;
     white-space: pre-line;
   }
-  .empty-note { color: #64748b; font-size: 12px; text-align: center; padding: 12px 0; }
 
+  /* ===== 실시간 로그 ===== */
   #log {
-    background: #020617; border: 1px solid #1e293b; border-radius: 10px;
+    background: var(--surface-soft); border: 1px solid var(--track); border-radius: 14px;
     padding: 8px 9px; height: 190px; overflow-y: auto;
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
     font-size: 10.5px; line-height: 1.5;
     -webkit-overflow-scrolling: touch;
   }
-  .log-line { word-break: break-word; }
-  .log-line .ts { color: #64748b; }
-  .log-line.err { color: #fca5a5; }
-  .log-line.warn { color: #fde68a; }
-  .log-line.ok { color: #6ee7b7; }
-  .log-line.info { color: #cbd5e1; }
+  .log-line { word-break: break-word; color: var(--ink); }
+  .log-line .ts { color: #93A5A2; }
+  .log-line.err { color: var(--reject); }
+  .log-line.warn { color: var(--cancel); }
+  .log-line.ok { color: #0B8A52; }
+  .log-line.info { color: var(--ink-soft); }
 
-  /* OCR card */
-  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
-  .switch-label { font-size: 13.5px; font-weight: 700; color: #e2e8f0; }
-  .switch-label small { display: block; font-weight: 400; color: #94a3b8; font-size: 11px; }
-  .switch { position: relative; flex: 0 0 auto; width: 54px; height: 32px; }
+  /* ===== 스위치 (Material 스위치 모양) ===== */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin-top: 6px; }
+  .switch-label { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .switch-label small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 11px; margin-top: 1px; }
+  .switch { position: relative; flex: 0 0 auto; width: 52px; height: 32px; display: inline-block; }
   .switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 2; }
-  .switch .track {
-    position: absolute; inset: 0; border-radius: 999px; background: #334155;
-    transition: background 0.18s;
+  .switch .sw-track {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: #D9E5E3; border: 2px solid var(--dot-off);
+    transition: background 0.18s, border-color 0.18s;
   }
-  .switch .track::after {
-    content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px;
-    border-radius: 50%; background: #f8fafc; transition: transform 0.18s;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  .switch .sw-track::after {
+    content: ""; position: absolute; left: 5px; top: 50%;
+    width: 16px; height: 16px; transform: translateY(-50%);
+    border-radius: 50%; background: #879794;
+    transition: transform 0.18s, background 0.18s, width 0.18s, height 0.18s, left 0.18s;
   }
-  .switch input:checked + .track { background: #2563eb; }
-  .switch input:checked + .track::after { transform: translateX(22px); }
-  .switch input:disabled + .track { opacity: 0.5; }
+  .switch input:checked + .sw-track { background: var(--brand); border-color: var(--brand); }
+  .switch input:checked + .sw-track::after { left: 4px; transform: translate(20px, -50%); width: 22px; height: 22px; background: #fff; }
+  .switch input:disabled + .sw-track { opacity: 0.5; }
 
-  .counter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .counter {
-    background: #0b1428; border: 1px solid #22314f; border-radius: 10px;
-    padding: 8px 10px;
-  }
-  .counter .lab { color: #94a3b8; font-size: 11px; }
-  .counter .val { font-size: 19px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; line-height: 1.25; }
-  .counter .val.won { color: #6ee7b7; }
-
-  .detect-box {
-    margin: 8px 0 0; background: #0b1428; border: 1px solid #22314f; border-radius: 10px;
-    padding: 8px 10px; font-size: 12.5px; color: #cbd5e1; word-break: break-word;
-  }
-  .detect-box.hit { border-color: #059669; background: #022c22; color: #a7f3d0; font-weight: 700; }
-
-  #ocrText {
-    margin: 8px 0 0; background: #020617; border: 1px solid #1e293b; border-radius: 10px;
-    padding: 8px 9px; min-height: 54px; max-height: 150px; overflow-y: auto;
-    font-size: 12px; white-space: pre-wrap; word-break: break-word; color: #cbd5e1;
-  }
-  .ocr-progress { height: 5px; border-radius: 99px; background: #1e293b; overflow: hidden; margin-top: 6px; display: none; }
-  .ocr-progress > div { height: 100%; width: 0%; background: #3b82f6; transition: width 0.2s; }
-
-  /* Ledger */
-  .ledger-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .ledger-form input {
-    font: inherit; font-size: 15px; min-height: 48px;
-    background: #0b1428; color: #f8fafc; border: 1px solid #22314f;
-    border-radius: 11px; padding: 8px 10px; width: 100%;
-    font-variant-numeric: tabular-nums;
-  }
-  .ledger-form input::placeholder { color: #64748b; }
+  /* ===== 장부 · 폼 ===== */
   .auth-form { display: grid; gap: 8px; margin: 8px 0; }
-  .auth-form input {
-    font: inherit; font-size: 15px; min-height: 48px;
-    background: #0b1428; color: #f8fafc; border: 1px solid #22314f;
-    border-radius: 11px; padding: 8px 10px; width: 100%;
+  .ledger-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .ledger-form input, .auth-form input, select.platform-select {
+    font: inherit; font-size: 16px; min-height: 48px;
+    background: var(--surface-soft); color: var(--ink);
+    border: 1px solid var(--track); border-radius: 14px;
+    padding: 9px 11px; width: 100%;
   }
-  .auth-form input::placeholder { color: #64748b; }
-  .auth-msg { font-size: 12px; color: #fca5a5; min-height: 17px; font-weight: 700; }
-  .auth-msg.ok { color: #6ee7b7; }
-
+  input::placeholder { color: #8DA09D; }
+  .ledger-form input:focus, .auth-form input:focus, select.platform-select:focus {
+    outline: none; border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(42, 193, 188, 0.16); background: var(--white);
+  }
+  .auth-msg { font-size: 12px; color: var(--reject); min-height: 17px; font-weight: 700; }
+  .auth-msg.ok { color: #0B8A52; }
   .platform-row { margin-bottom: 8px; }
   select.platform-select {
-    width: 100%; font: inherit; font-size: 15px; min-height: 48px;
-    background: #0b1428; color: #f8fafc; border: 1px solid #22314f;
-    border-radius: 11px; padding: 6px 10px;
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5 11 1.5' stroke='%235F7370' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 12px;
+    padding-right: 32px;
   }
-  .platform-summary { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #0b1428; border: 1px solid #22314f; color: #cbd5e1; font-variant-numeric: tabular-nums; }
 
-  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ledger-list { display: flex; flex-direction: column; gap: 6px; }
+  /* ===== 오늘 수익 요약 카드 (view_day_summary) ===== */
+  .card.day-summary { text-align: center; padding: 10px 12px 11px; }
+  .day-date { font-family: var(--font-rider); font-size: 15px; color: var(--ink); }
+  .day-income-label { margin-top: 6px; font-size: 10px; color: var(--ink-soft); }
+  .day-income-row { display: flex; align-items: baseline; justify-content: center; gap: 7px; margin-top: 1px; flex-wrap: wrap; }
+  .day-income { font-family: var(--font-rider); font-size: 28px; line-height: 1.15; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
+  .day-count { font-family: var(--font-rider); font-size: 15px; color: var(--ink-soft); }
+  .day-count::after { content: "건"; }
+  .stats-row { display: flex; align-items: center; margin-top: 10px; }
+  .stat-col { flex: 1 1 0; min-width: 0; text-align: center; }
+  .stat-val { font-family: var(--font-rider); font-size: 16px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .stat-lab { font-size: 10px; color: var(--ink-soft); margin-top: 1px; }
+  .stat-div { width: 1px; height: 26px; background: var(--track); flex: 0 0 auto; }
+
+  /* ===== 장부 기록 줄 (item_log) ===== */
+  .ledger-list { display: flex; flex-direction: column; gap: 5px; }
   .ledger-item {
     display: flex; align-items: center; gap: 8px;
-    background: #0b1428; border: 1px solid #22314f; border-radius: 10px;
-    padding: 7px 8px 7px 10px;
+    background: var(--surface-soft); border-radius: 14px;
+    padding: 8px 10px 8px 9px;
   }
   .ledger-item .l-main { flex: 1 1 auto; min-width: 0; }
-  .ledger-item .l-top { font-size: 12.5px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
-  .ledger-item .l-time { color: #94a3b8; font-size: 11px; font-variant-numeric: tabular-nums; }
-  .ledger-item .l-note { font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ledger-item .l-amt { font-weight: 800; font-size: 14px; color: #6ee7b7; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ledger-item .l-top { font-size: 12px; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .ledger-item .l-time { color: var(--ink-soft); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .ledger-item .l-note { font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .ledger-item .l-amt { font-weight: 700; font-size: 14px; color: var(--accept); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ledger-item .del {
     flex: 0 0 auto; width: 40px; height: 40px; min-height: 40px;
-    border: none; border-radius: 9px; background: #1e293b; color: #fca5a5;
-    font-size: 16px; font-weight: 700; cursor: pointer;
+    border: none; border-radius: 12px; background: var(--chip-reject-bg); color: var(--reject);
+    font-size: 15px; font-weight: 700; cursor: pointer;
   }
 
-  /* GPS + camera */
-  #map { height: 340px; width: 100%; border-radius: 12px; border: 1px solid #22314f; background: #0b1428; overflow: hidden; }
-  .leaflet-container { background: #0b1428; font-family: inherit; }
-  .gps-dot { width: 16px; height: 16px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(59,130,246,0.45); }
+  /* ===== 운행 정보 지도 (전체 폭 + 위에 얹는 요약 카드) ===== */
+  .map-stage { position: relative; margin: 0 -14px 6px; }
+  #map { height: clamp(360px, 56vh, 540px); width: 100%; background: #E9F3F2; overflow: hidden; }
+  .leaflet-container { background: #E9F3F2; font-family: var(--font-body); }
+  .leaflet-top.leaflet-left { top: 100px; }
+  .leaflet-bar { border-color: var(--track) !important; box-shadow: 0 2px 8px rgba(27, 43, 42, 0.12) !important; }
+  .leaflet-bar a { color: var(--ink) !important; }
+  .leaflet-popup-content-wrapper { border-radius: 14px !important; color: var(--ink); }
+  .map-top-card {
+    position: absolute; left: 12px; right: 12px; top: 10px; z-index: 800;
+    background: var(--white); border: 1px solid var(--track); border-radius: 20px;
+    padding: 10px 14px; box-shadow: 0 2px 10px rgba(27, 43, 42, 0.08);
+    pointer-events: none;
+  }
+  .map-top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .map-speed { display: flex; align-items: baseline; gap: 5px; }
+  .map-speed #speedBig { font-family: var(--font-rider); font-size: 30px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .map-speed .unit { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+  .map-sub { margin-top: 5px; font-size: 12px; font-weight: 700; color: var(--brand-dark); }
+  .map-top-hint { margin-top: 2px; font-size: 11px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .map-ctrl-row { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 800; display: flex; justify-content: flex-end; gap: 8px; }
+  button.map-ctrl-btn {
+    font: inherit; font-weight: 700; font-size: 13px;
+    border: 1px solid var(--track); border-radius: 14px; height: 42px; padding: 0 14px;
+    background: var(--white); color: var(--brand-dark);
+    cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 2px 8px rgba(27, 43, 42, 0.12);
+  }
+  button.map-ctrl-btn:disabled { opacity: 0.45; cursor: default; }
+  .map-note { font-size: 10.5px; color: var(--ink-soft); margin: 0; text-align: right; padding: 0 2px; }
+  .map-note a { color: var(--brand-dark); }
+
+  .gps-dot {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--call);
+    border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(46, 144, 250, 0.35), 0 2px 5px rgba(0, 0, 0, 0.25);
+  }
   .cam-pin {
-    width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff;
+    width: 20px; height: 20px; border-radius: 50%; background: var(--reject); color: #fff;
     font-size: 10px; font-weight: 800; line-height: 1;
     display: flex; align-items: center; justify-content: center;
-    border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(220,38,38,0.35);
+    border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(240, 68, 56, 0.35);
   }
-  .cam-pin.other { background: #64748b; box-shadow: 0 0 0 2px rgba(100,116,139,0.35); }
-  .map-note { font-size: 10.5px; color: #94a3b8; margin-top: 4px; text-align: right; }
-  .map-note a { color: #60a5fa; }
-  .gps-status-ok { color: #6ee7b7; }
-  .gps-status-err { color: #fca5a5; }
+  .cam-pin.other { background: #879794; box-shadow: 0 0 0 1px rgba(95, 115, 112, 0.3); }
 
-  .speed-box {
-    display: flex; align-items: baseline; justify-content: center; gap: 6px;
-    background: #0b1428; border: 1px solid #22314f; border-radius: 12px;
-    padding: 10px 8px 8px; margin-bottom: 8px;
-  }
-  .speed-val { font-size: 40px; font-weight: 800; line-height: 1; color: #f8fafc; font-variant-numeric: tabular-nums; }
-  .speed-unit { font-size: 13px; font-weight: 700; color: #94a3b8; }
   .near-list { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
-  .near-item { display: flex; justify-content: space-between; gap: 8px; background: #0b1428; border: 1px solid #22314f; border-radius: 9px; padding: 6px 9px; font-size: 12px; }
-  .near-item .n { color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .near-item .d { font-weight: 800; color: #94a3b8; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .near-item.near .d { color: #f87171; }
+  .near-item {
+    display: flex; justify-content: space-between; gap: 8px;
+    background: var(--surface-soft); border-radius: 12px; padding: 7px 10px; font-size: 12px;
+  }
+  .near-item .n { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .near-item .d { font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .near-item.near { background: var(--chip-reject-bg); }
+  .near-item.near .d { color: var(--reject); }
 
-  /* 카메라 접근 배너 */
+  /* ===== 단속카메라 접근 배너 ===== */
   .cam-banner {
-    position: fixed; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); z-index: 60;
-    background: #7f1d1d; border: 1px solid #f87171; border-radius: 14px;
+    position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 16px); max-width: 464px;
+    top: calc(env(safe-area-inset-top) + 8px); z-index: 90;
+    background: var(--reject); border-radius: 16px;
     padding: 10px 12px; display: flex; align-items: center; gap: 10px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    box-shadow: 0 8px 24px rgba(240, 68, 56, 0.35);
   }
-  .cam-banner[hidden] { display: none; }
   .cam-banner-text { flex: 1 1 auto; font-size: 14px; font-weight: 800; color: #fff; line-height: 1.35; min-width: 0; }
-  .cam-banner-text small { display: block; font-weight: 400; font-size: 11.5px; color: #fecaca; }
+  .cam-banner-text small { display: block; font-weight: 400; font-size: 11.5px; color: #FFE1DD; }
   .cam-banner-close {
-    flex: 0 0 auto; width: 38px; height: 38px; border: none; border-radius: 9px;
-    background: #450a0a; color: #fecaca; font-weight: 700; font-size: 15px; cursor: pointer;
+    flex: 0 0 auto; width: 38px; height: 38px; border: none; border-radius: 12px;
+    background: rgba(0, 0, 0, 0.18); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
   }
 
+  /* ===== 토스트 ===== */
   .toast {
     position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: max(18px, env(safe-area-inset-bottom)); z-index: 70;
-    background: #0f172a; border: 1px solid #3b82f6; color: #e2e8f0;
-    padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: calc(100vw - 32px); text-align: center;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); z-index: 95;
+    background: var(--ink); color: #fff;
+    padding: 10px 14px; border-radius: 14px; font-size: 13px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(27, 43, 42, 0.28); max-width: calc(100vw - 32px); text-align: center;
   }
-  .toast[hidden] { display: none; }
+
+  /* ===== 하단 탭바 (Safe Area 패딩 포함) ===== */
+  .bottom-nav {
+    position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; bottom: 0; z-index: 50;
+    background: var(--white); border-top: 1px solid var(--track);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 10px rgba(27, 43, 42, 0.04);
+  }
+  .tab {
+    font: inherit; background: transparent; border: none; border-radius: 15px;
+    min-height: 50px; padding: 5px 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    cursor: pointer; touch-action: manipulation; color: var(--ink-soft);
+  }
+  .tab .tab-ic { font-size: 16px; line-height: 1.15; }
+  .tab .tab-lb { font-size: 10px; line-height: 1.2; }
+  .tab.active { background: var(--brand-light); color: var(--brand-dark); }
+  .tab.active .tab-lb { font-weight: 700; }
 </style>
 </head>
 <body>
-  <header>
-    <div class="head-row">
-      <div class="head-title">
-        <h1>콜다오 <span class="ver">iOS 웹앱</span></h1>
-        <p class="sub">정산 자동인식 · 장부 · 단속카메라 지도</p>
-      </div>
+  <header class="app-header">
+    <div class="toolbar">
+      <h1 class="toolbar-title" id="pageTitle">🛵 콜다오</h1>
       <button id="acctPill" class="acct-pill" type="button" aria-label="콜다오 계정 상태">☁️ 연결 중…</button>
     </div>
   </header>
@@ -289,220 +468,250 @@
     <button id="camBannerClose" class="cam-banner-close" type="button" aria-label="알림 닫기">✕</button>
   </div>
 
-  <nav class="tabs" role="tablist" aria-label="콜다오 탭">
-    <button class="tab active" type="button" data-tab="share" role="tab" aria-selected="true">정산 인식</button>
-    <button class="tab" type="button" data-tab="ledger" role="tab" aria-selected="false">장부</button>
-    <button class="tab" type="button" data-tab="gps" role="tab" aria-selected="false">단속카메라</button>
-  </nav>
+  <main class="app-main">
 
-  <!-- ===================== TAB 1: 정산 자동 인식 (화면공유 + OCR) ===================== -->
-  <section id="tab-share" class="tab-panel">
+    <!-- ===================== TAB 1: 홈 (정산 자동 인식 · 화면공유 + OCR) ===================== -->
+    <section id="tab-share" class="tab-panel">
 
-    <div class="card">
-      <h2>기기 · 브라우저</h2>
-      <div class="kv"><span class="k">getDisplayMedia</span><span class="v" id="supportBadge"><span class="badge wait">확인 중</span></span></div>
-      <div class="kv"><span class="k">보안 컨텍스트(HTTPS)</span><span class="v" id="secureCtx">-</span></div>
-      <div class="kv"><span class="k">플랫폼</span><span class="v" id="platform">-</span></div>
-      <div class="kv"><span class="k">화면</span><span class="v" id="screenInfo">-</span></div>
-      <div class="kv"><span class="k">User-Agent</span><span class="v" id="ua" style="font-size:10.5px;color:#94a3b8">-</span></div>
-    </div>
-
-    <div class="btn-row">
-      <button id="startBtn" class="btn btn-primary" type="button">화면 공유 시작</button>
-      <button id="stopBtn" class="btn btn-secondary" type="button" disabled>공유 중지</button>
-    </div>
-
-    <div class="card">
-      <h2>공유 상태</h2>
-      <div class="share-layout">
-        <div class="video-wrap">
-          <video id="preview" autoplay playsinline muted></video>
+      <div class="card hero">
+        <div class="hero-top">
+          <img class="hero-thumb" src="icon-192.png" alt="콜다오">
+          <div class="hero-main">
+            <div class="hero-title">콜다오</div>
+            <div class="hero-status">
+              <span class="dot" id="heroDot"></span>
+              <span id="heroStatusText">정산 자동 인식 · 꺼짐</span>
+            </div>
+          </div>
+          <label class="switch" aria-label="정산 자동 인식 켜기">
+            <input type="checkbox" id="ocrToggle">
+            <span class="sw-track"></span>
+          </label>
         </div>
-        <div class="stats">
-          <div class="kv"><span class="k">트랙 상태</span><span class="v" id="trackState"><span class="badge gray">대기</span></span></div>
-          <div class="kv"><span class="k">해상도</span><span class="v" id="resolution">-</span></div>
-          <div class="kv"><span class="k">ended 시각</span><span class="v" id="endedAt">-</span></div>
-          <div class="kv"><span class="k">캡처 횟수</span><span class="v big-num" id="capCount">0</span></div>
-          <div class="kv"><span class="k">마지막 캡처</span><span class="v" id="lastCapAt">-</span></div>
-          <div class="kv"><span class="k">평균 밝기</span><span class="v" id="lastBrightness">-</span></div>
-          <div class="kv"><span class="k">페이지 상태</span><span class="v" id="visState">visible</span></div>
-        </div>
-      </div>
-      <p class="hint">공유 중 2초마다 <b>&lt;video&gt;</b> 프레임을 캡처합니다. 배민커넥트·쿠팡이츠 앱으로 나갔다가 돌아와 아래 썸네일을 확인하세요.</p>
-    </div>
-
-    <div class="card">
-      <h2>최근 캡처 프레임 (최대 6장)</h2>
-      <div id="thumbGrid" class="thumb-grid"></div>
-      <div id="thumbEmpty" class="empty-note">아직 캡처된 프레임이 없습니다.</div>
-    </div>
-
-    <div class="card">
-      <h2>정산 자동 인식 (배달완료 · 금액)</h2>
-      <div class="switch-row">
-        <span class="switch-label">정산 자동 인식 켜기<small>배달완료 화면의 배달료를 읽어 장부에 자동으로 남겨요 (배민·쿠팡 · 첫 로딩 몇 초)</small></span>
-        <label class="switch" aria-label="정산 자동 인식 켜기">
-          <input type="checkbox" id="ocrToggle">
-          <span class="track"></span>
-        </label>
-      </div>
-      <div class="kv" style="margin-top:4px"><span class="k">인식 상태</span><span class="v" id="ocrStatus"><span class="badge gray">꺼짐</span></span></div>
-      <div class="kv"><span class="k">처리 횟수</span><span class="v" id="ocrCount">0</span></div>
-      <div class="kv"><span class="k">저장 위치</span><span class="v" id="saveTarget">이 기기 (localStorage)</span></div>
-      <div class="ocr-progress" id="ocrProgressWrap"><div id="ocrProgressBar"></div></div>
-
-      <div class="counter-row">
-        <div class="counter">
-          <div class="lab">오늘 정산 건수</div>
-          <div class="val" id="todayCount">0</div>
-        </div>
-        <div class="counter">
-          <div class="lab">오늘 정산 금액</div>
-          <div class="val won" id="todayAmount">0원</div>
+        <div class="hero-desc">배민커넥트·쿠팡이츠 <b>배달완료</b> 화면의 배달료를 읽어 장부에 자동으로 남겨요. (배민·쿠팡 · 첫 로딩 몇 초)</div>
+        <button id="startBtn" class="btn btn-brand hero-btn" type="button">▶ 화면 공유 시작</button>
+        <button id="stopBtn" class="btn btn-tonal hero-btn" type="button" disabled>■ 공유 중지</button>
+        <div class="hero-times">
+          <div class="hero-time-col">
+            <div class="lab">오늘 정산 건수</div>
+            <div class="val brand" id="todayCount">0</div>
+          </div>
+          <div class="hero-time-col right">
+            <div class="lab">💰 오늘 정산 금액</div>
+            <div class="val ink" id="todayAmount">0원</div>
+          </div>
         </div>
       </div>
 
-      <div id="detectBox" class="detect-box">아직 감지된 정산이 없습니다. 배민커넥트·쿠팡이츠에서 <b>배달완료</b> 화면이 뜨면 금액을 읽어 자동으로 기록해요.</div>
-      <div id="ocrText" aria-live="polite">OCR 결과 텍스트가 여기에 표시됩니다.</div>
-      <p class="hint">배민커넥트 <b>배달완료 + 배달 이어서 하기</b> 화면, 쿠팡이츠 <b>배달완료 + 배달료/정산금액</b> 화면을 안드로이드 콜다오의 금액 규칙(<b>배달료·배달금액·정산금액·수령액·받는금액…</b> 300원~50만원)으로 읽어 <b>1건</b>으로 기록합니다. 수락·거절 자동 추론은 하지 않아요. 같은 금액이 90초 안에 다시 읽히면 중복으로 보고 넘어갑니다.</p>
-    </div>
+      <div class="card">
+        <h2>📊 플랫폼별 정산</h2>
+        <div id="platformSummary" class="platform-summary"></div>
+        <p class="hint">전체 기록을 배민 · 쿠팡 · 기타로 나눠 합산했어요.</p>
+      </div>
 
-    <div class="card">
-      <h2>실시간 로그 <span id="logCount" style="color:#64748b;font-weight:400"></span></h2>
-      <div id="log" aria-live="polite"></div>
-    </div>
-  </section>
+      <div class="card">
+        <h2>🔍 정산 자동 인식 (배달완료 · 금액)</h2>
+        <div class="kv"><span class="k">인식 상태</span><span class="v" id="ocrStatus"><span class="badge gray">꺼짐</span></span></div>
+        <div class="kv"><span class="k">처리 횟수</span><span class="v" id="ocrCount">0</span></div>
+        <div class="kv"><span class="k">저장 위치</span><span class="v" id="saveTarget">이 기기 (localStorage)</span></div>
+        <div class="ocr-progress" id="ocrProgressWrap"><div id="ocrProgressBar"></div></div>
+        <div id="detectBox" class="detect-box">아직 감지된 정산이 없습니다. 배민커넥트·쿠팡이츠에서 <b>배달완료</b> 화면이 뜨면 금액을 읽어 자동으로 기록해요.</div>
+      </div>
 
-  <!-- ===================== TAB 2: 장부 (로컬 + Firestore) ===================== -->
-  <section id="tab-ledger" class="tab-panel" hidden>
-
-    <div class="card">
-      <h2>콜다오 계정 (Firebase)</h2>
-      <div id="authSignedOut">
-        <p class="hint" style="margin-top:0">안드로이드 콜다오와 같은 이메일·비밀번호로 로그인하면 장부가 서로 이어져요. 로그인 전에도 이 기기에만 저장해 테스트할 수 있어요.</p>
-        <div class="auth-form">
-          <input id="loginEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="이메일" aria-label="이메일">
-          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
+      <details class="acc" id="shareDebug">
+        <summary>📡 화면 공유 · 캡처 상태</summary>
+        <div class="acc-body">
+          <div class="share-layout">
+            <div class="video-wrap">
+              <video id="preview" autoplay playsinline muted></video>
+            </div>
+            <div class="stats">
+              <div class="kv"><span class="k">트랙 상태</span><span class="v" id="trackState"><span class="badge gray">대기</span></span></div>
+              <div class="kv"><span class="k">해상도</span><span class="v" id="resolution">-</span></div>
+              <div class="kv"><span class="k">ended 시각</span><span class="v" id="endedAt">-</span></div>
+              <div class="kv"><span class="k">캡처 횟수</span><span class="v big-num" id="capCount">0</span></div>
+              <div class="kv"><span class="k">마지막 캡처</span><span class="v" id="lastCapAt">-</span></div>
+              <div class="kv"><span class="k">평균 밝기</span><span class="v" id="lastBrightness">-</span></div>
+              <div class="kv"><span class="k">페이지 상태</span><span class="v" id="visState">visible</span></div>
+            </div>
+          </div>
+          <p class="hint">공유 중 2초마다 <b>&lt;video&gt;</b> 프레임을 캡처합니다. 배민커넥트·쿠팡이츠 앱으로 나갔다가 돌아와 아래 썸네일을 확인하세요.</p>
+          <h3 class="sub-h">최근 캡처 프레임 (최대 6장)</h3>
+          <div id="thumbGrid" class="thumb-grid"></div>
+          <div id="thumbEmpty" class="empty-note">아직 캡처된 프레임이 없습니다.</div>
         </div>
-        <div class="btn-row" style="grid-template-columns: 1.4fr 1fr; margin-bottom:6px">
-          <button id="loginBtn" class="btn btn-primary" type="button">로그인</button>
-          <button id="resetBtn" class="btn btn-ghost" type="button">비밀번호 재설정</button>
+      </details>
+
+      <details class="acc" id="ocrDetail">
+        <summary>🔎 OCR 인식 텍스트 · 규칙</summary>
+        <div class="acc-body">
+          <div id="ocrText" aria-live="polite">OCR 결과 텍스트가 여기에 표시됩니다.</div>
+          <p class="hint">배민커넥트 <b>배달완료 + 배달 이어서 하기</b> 화면, 쿠팡이츠 <b>배달완료 + 배달료/정산금액</b> 화면을 안드로이드 콜다오의 금액 규칙(<b>배달료·배달금액·정산금액·수령액·받는금액…</b> 300원~50만원)으로 읽어 <b>1건</b>으로 기록합니다. 수락·거절 자동 추론은 하지 않아요. 같은 금액이 90초 안에 다시 읽히면 중복으로 보고 넘어갑니다.</p>
         </div>
-        <div id="loginMsg" class="auth-msg" aria-live="polite"></div>
+      </details>
+
+      <details class="acc" id="deviceInfo">
+        <summary>📄 기기 · 브라우저</summary>
+        <div class="acc-body">
+          <div class="kv"><span class="k">getDisplayMedia</span><span class="v" id="supportBadge"><span class="badge wait">확인 중</span></span></div>
+          <div class="kv"><span class="k">보안 컨텍스트(HTTPS)</span><span class="v" id="secureCtx">-</span></div>
+          <div class="kv"><span class="k">플랫폼</span><span class="v" id="platform">-</span></div>
+          <div class="kv"><span class="k">화면</span><span class="v" id="screenInfo">-</span></div>
+          <div class="kv"><span class="k">User-Agent</span><span class="v" id="ua" style="font-size:10.5px;color:#5F7370">-</span></div>
+        </div>
+      </details>
+
+      <details class="acc" id="logAcc">
+        <summary>📜 실시간 로그 <span id="logCount" class="acc-count"></span></summary>
+        <div class="acc-body">
+          <div id="log" aria-live="polite"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ===================== TAB 2: 배달장부 (로컬 + Firestore) ===================== -->
+    <section id="tab-ledger" class="tab-panel" hidden>
+
+      <div class="card day-summary">
+        <div class="day-date" id="todayDateLabel">오늘</div>
+        <div class="day-income-label">💰 오늘 수익</div>
+        <div class="day-income-row">
+          <span class="day-income" id="ledgerTodayAmount">0원</span>
+          <span class="day-count" id="ledgerTodayCount">0</span>
+        </div>
+        <div class="stats-row">
+          <div class="stat-col">
+            <div class="stat-val" id="ledgerAllCount">0</div>
+            <div class="stat-lab">전체 건수</div>
+          </div>
+          <div class="stat-div"></div>
+          <div class="stat-col">
+            <div class="stat-val" id="ledgerAllAmount">0원</div>
+            <div class="stat-lab">전체 금액</div>
+          </div>
+        </div>
+        <p class="hint center" id="ledgerHint">이 기기의 localStorage에 저장됩니다.</p>
       </div>
-      <div id="authSignedIn" hidden>
-        <div class="kv"><span class="k">로그인</span><span class="v" id="acctEmail">-</span></div>
-        <div class="kv"><span class="k">상태</span><span class="v" id="acctStatus"><span class="badge wait">불러오는 중…</span></span></div>
-        <div class="kv"><span class="k">마지막 동기화</span><span class="v" id="acctLastSync">-</span></div>
-        <div class="btn-row" style="grid-template-columns: 1fr 1fr; margin-top:8px; margin-bottom:0">
-          <button id="syncNowBtn" class="btn btn-secondary" type="button">지금 동기화</button>
-          <button id="logoutBtn" class="btn btn-ghost" type="button">로그아웃</button>
+
+      <div class="card">
+        <h2>🔐 콜다오 계정 (Firebase)</h2>
+        <div id="authSignedOut">
+          <p class="hint" style="margin-top:0">안드로이드 콜다오와 같은 이메일·비밀번호로 로그인하면 장부가 서로 이어져요. 로그인 전에도 이 기기에만 저장해 테스트할 수 있어요.</p>
+          <div class="auth-form">
+            <input id="loginEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="이메일" aria-label="이메일">
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
+          </div>
+          <div class="btn-row lead">
+            <button id="loginBtn" class="btn btn-primary" type="button">로그인</button>
+            <button id="resetBtn" class="btn btn-ghost" type="button">비밀번호 재설정</button>
+          </div>
+          <div id="loginMsg" class="auth-msg" aria-live="polite"></div>
+        </div>
+        <div id="authSignedIn" hidden>
+          <div class="kv"><span class="k">로그인</span><span class="v" id="acctEmail">-</span></div>
+          <div class="kv"><span class="k">상태</span><span class="v" id="acctStatus"><span class="badge wait">불러오는 중…</span></span></div>
+          <div class="kv"><span class="k">마지막 동기화</span><span class="v" id="acctLastSync">-</span></div>
+          <div class="btn-row">
+            <button id="syncNowBtn" class="btn btn-secondary" type="button">지금 동기화</button>
+            <button id="logoutBtn" class="btn btn-ghost" type="button">로그아웃</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>합계</h2>
-      <div class="summary-grid">
-        <div class="counter">
-          <div class="lab">오늘 건수</div>
-          <div class="val" id="ledgerTodayCount">0</div>
+      <div class="card">
+        <h2>➕ 수동 추가</h2>
+        <div class="ledger-form">
+          <input id="manualAmount" type="text" inputmode="numeric" placeholder="금액 (예: 3500)" aria-label="금액">
+          <input id="manualNote" type="text" placeholder="메모 (선택)" aria-label="메모">
         </div>
-        <div class="counter">
-          <div class="lab">오늘 금액</div>
-          <div class="val won" id="ledgerTodayAmount">0원</div>
+        <div class="platform-row">
+          <select id="manualPlatform" class="platform-select" aria-label="플랫폼">
+            <option value="BAEMIN">배민</option>
+            <option value="COUPANG">쿠팡</option>
+            <option value="ETC">기타</option>
+          </select>
         </div>
-        <div class="counter">
-          <div class="lab">전체 건수</div>
-          <div class="val" id="ledgerAllCount">0</div>
-        </div>
-        <div class="counter">
-          <div class="lab">전체 금액</div>
-          <div class="val won" id="ledgerAllAmount">0원</div>
+        <div class="btn-row lead">
+          <button id="manualAddBtn" class="btn btn-primary" type="button">+1건 추가</button>
+          <button id="ledgerClearBtn" class="btn btn-danger" type="button">로컬 기록 비우기</button>
         </div>
       </div>
-      <div id="platformSummary" class="platform-summary"></div>
-      <p class="hint" id="ledgerHint">이 기기의 <b>localStorage</b>에 저장됩니다.</p>
-    </div>
 
-    <div class="card">
-      <h2>수동 추가</h2>
-      <div class="ledger-form">
-        <input id="manualAmount" type="text" inputmode="numeric" placeholder="금액 (예: 3500)" aria-label="금액">
-        <input id="manualNote" type="text" placeholder="메모 (선택)" aria-label="메모">
+      <div class="card">
+        <h2>📋 기록 <span id="ledgerListCount" style="font-family:var(--font-body);font-size:11px;font-weight:400;color:var(--ink-soft);margin-left:4px"></span></h2>
+        <div id="ledgerList" class="ledger-list"></div>
+        <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.</div>
       </div>
-      <div class="platform-row">
-        <select id="manualPlatform" class="platform-select" aria-label="플랫폼">
-          <option value="BAEMIN">배민</option>
-          <option value="COUPANG">쿠팡</option>
-          <option value="ETC">기타</option>
-        </select>
-      </div>
-      <div class="btn-row" style="grid-template-columns: 1.4fr 1fr; margin-bottom:0">
-        <button id="manualAddBtn" class="btn btn-primary" type="button">+1건 추가</button>
-        <button id="ledgerClearBtn" class="btn btn-danger" type="button">로컬 기록 비우기</button>
-      </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>기록 <span id="ledgerListCount" style="color:#64748b;font-weight:400"></span></h2>
-      <div id="ledgerList" class="ledger-list"></div>
-      <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.</div>
-    </div>
-  </section>
+    <!-- ===================== TAB 3: 운행 정보 (단속카메라 GPS 지도) ===================== -->
+    <section id="tab-gps" class="tab-panel" hidden>
 
-  <!-- ===================== TAB 3: 단속카메라 GPS 지도 ===================== -->
-  <section id="tab-gps" class="tab-panel" hidden>
-
-    <div class="card">
-      <h2>내 위치 · 속도</h2>
-      <div class="btn-row" style="margin-bottom:9px">
-        <button id="geoStartBtn" class="btn btn-primary" type="button">내 위치 켜기</button>
-        <button id="geoStopBtn" class="btn btn-secondary" type="button" disabled>위치 끄기</button>
+      <div class="map-stage">
+        <div id="map"></div>
+        <div class="map-top-card">
+          <div class="map-top-row">
+            <div class="map-speed"><span id="speedBig">0</span><span class="unit">km/h</span></div>
+            <span id="geoStatus"><span class="badge gray">대기</span></span>
+          </div>
+          <div class="map-sub">🚨 단속카메라 <span id="camPill">-</span> · 후면 150m 접근 시 알림</div>
+          <div class="map-top-hint">"📍 내 위치 켜기"를 누르면 현재 위치와 속도가 표시돼요</div>
+        </div>
+        <div class="map-ctrl-row">
+          <button id="geoStartBtn" class="map-ctrl-btn" type="button">📍 내 위치 켜기</button>
+          <button id="geoStopBtn" class="map-ctrl-btn" type="button" disabled>위치 끄기</button>
+        </div>
       </div>
-      <div class="speed-box">
-        <div class="speed-val" id="speedBig">0</div>
-        <div class="speed-unit">km/h</div>
-      </div>
-      <div class="kv"><span class="k">상태</span><span class="v" id="geoStatus"><span class="badge gray">대기</span></span></div>
-      <div class="kv"><span class="k">위도, 경도</span><span class="v" id="geoCoord">-</span></div>
-      <div class="kv"><span class="k">정확도</span><span class="v" id="geoAccuracy">-</span></div>
-      <div class="kv"><span class="k">속도 / 방향</span><span class="v" id="geoSpeed">-</span></div>
-      <div class="kv"><span class="k">마지막 갱신</span><span class="v" id="geoTime">-</span></div>
-      <div class="kv"><span class="k">수신 횟수</span><span class="v" id="geoCount">0</span></div>
-      <div class="kv"><span class="k">에러</span><span class="v" id="geoError">-</span></div>
-      <div class="switch-row" style="margin-top:6px">
-        <span class="switch-label">단속카메라 알림 소리<small>후면 단속카메라 150m 접근 시 삐-삐</small></span>
-        <label class="switch" aria-label="단속카메라 알림 소리">
-          <input type="checkbox" id="camSoundToggle" checked>
-          <span class="track"></span>
-        </label>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>콜다오 단속카메라 (Firestore)</h2>
-      <div class="kv"><span class="k">불러오기</span><span class="v" id="camStatus"><span class="badge wait">불러오는 중…</span></span></div>
-      <div class="kv"><span class="k">데이터</span><span class="v" id="camMeta">-</span></div>
-      <div class="kv"><span class="k">알림 규칙</span><span class="v">후면 · 150m · 다가갈 때 1회</span></div>
-      <div class="btn-row" style="grid-template-columns: 1fr 1fr; margin:8px 0 0">
-        <button id="camReloadBtn" class="btn btn-secondary" type="button">카메라 다시 불러오기</button>
-        <button id="camFitBtn" class="btn btn-ghost" type="button">전체 카메라 보기</button>
-      </div>
-      <div id="nearList" class="near-list"><div class="empty-note">위치를 켜면 근처 단속카메라를 거리순으로 보여줘요.</div></div>
-    </div>
-
-    <div class="card">
-      <h2>지도 (Leaflet · OpenStreetMap)</h2>
-      <div id="map"></div>
       <div class="map-note">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
       <p class="hint" id="mapNote">"내 위치 켜기"를 누르면 사파리가 위치 권한을 묻습니다. 허용하면 현재 위치(파란 점)와 속도(km/h), 콜다오 단속카메라(빨간 점)가 지도에 표시됩니다.</p>
-    </div>
-  </section>
+
+      <div class="card" style="margin-top:10px">
+        <h2>📡 내 위치 · 속도</h2>
+        <div class="kv"><span class="k">위도, 경도</span><span class="v" id="geoCoord">-</span></div>
+        <div class="kv"><span class="k">정확도</span><span class="v" id="geoAccuracy">-</span></div>
+        <div class="kv"><span class="k">속도 / 방향</span><span class="v" id="geoSpeed">-</span></div>
+        <div class="kv"><span class="k">마지막 갱신</span><span class="v" id="geoTime">-</span></div>
+        <div class="kv"><span class="k">수신 횟수</span><span class="v" id="geoCount">0</span></div>
+        <div class="kv"><span class="k">에러</span><span class="v" id="geoError">-</span></div>
+      </div>
+
+      <div class="card">
+        <h2>🚨 콜다오 단속카메라</h2>
+        <div class="kv"><span class="k">불러오기</span><span class="v" id="camStatus"><span class="badge wait">불러오는 중…</span></span></div>
+        <div class="kv"><span class="k">데이터</span><span class="v" id="camMeta">-</span></div>
+        <div class="kv"><span class="k">알림 규칙</span><span class="v">후면 · 150m · 다가갈 때 1회</span></div>
+        <div class="switch-row">
+          <span class="switch-label">단속카메라 알림 소리<small>후면 단속카메라 150m 접근 시 삐-삐</small></span>
+          <label class="switch" aria-label="단속카메라 알림 소리">
+            <input type="checkbox" id="camSoundToggle" checked>
+            <span class="sw-track"></span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button id="camReloadBtn" class="btn btn-secondary" type="button">카메라 다시 불러오기</button>
+          <button id="camFitBtn" class="btn btn-ghost" type="button">전체 카메라 보기</button>
+        </div>
+        <div id="nearList" class="near-list"><div class="empty-note">위치를 켜면 근처 단속카메라를 거리순으로 보여줘요.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" role="tablist" aria-label="콜다오 탭">
+    <button class="tab active" type="button" data-tab="share" role="tab" aria-selected="true">
+      <span class="tab-ic">🏠</span><span class="tab-lb">홈</span>
+    </button>
+    <button class="tab" type="button" data-tab="gps" role="tab" aria-selected="false">
+      <span class="tab-ic">🛵</span><span class="tab-lb">운행 정보</span>
+    </button>
+    <button class="tab" type="button" data-tab="ledger" role="tab" aria-selected="false">
+      <span class="tab-ic">📅</span><span class="tab-lb">배달장부</span>
+    </button>
+  </nav>
 
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
 <script>
+
 (function () {
   'use strict';
 
@@ -613,6 +822,8 @@
   function switchTab(name) {
     if (!panels[name]) return;
     currentTab = name;
+    var pt = $('pageTitle');
+    if (pt) pt.textContent = (name === 'ledger') ? '📅 배달장부' : (name === 'gps' ? '🛵 운행 정보' : '🛵 콜다오');
     tabButtons.forEach(function (b) {
       var on = b.getAttribute('data-tab') === name;
       b.classList.toggle('active', on);
@@ -853,6 +1064,7 @@
   }
 
   startBtn.addEventListener('click', function () {
+    var sd = $('shareDebug'); if (sd) sd.open = true;
     if (stream) return;
     startBtn.disabled = true;
     log('▶ 화면 공유 시작 요청');
@@ -1112,6 +1324,12 @@
 
   function renderLedger() {
     var s = summary();
+    var tdl = $('todayDateLabel');
+    if (tdl) {
+      var nowD = new Date();
+      var wkNames = ['일', '월', '화', '수', '목', '금', '토'];
+      tdl.textContent = (nowD.getMonth() + 1) + '월 ' + nowD.getDate() + '일 (' + wkNames[nowD.getDay()] + ') · 오늘';
+    }
     $('todayCount').textContent = String(s.todayCount);
     $('todayAmount').textContent = fmtWon(s.todayAmount);
     $('ledgerTodayCount').textContent = String(s.todayCount);
@@ -1629,6 +1847,11 @@
 
   function setOcrStatusBadge(text, kind) {
     $('ocrStatus').innerHTML = '<span class="badge ' + kind + '">' + escHtml(text) + '</span>';
+    var hd = $('heroDot'), ht = $('heroStatusText');
+    if (hd && ht) {
+      hd.className = 'dot' + (kind === 'ok' ? ' on' : (kind === 'wait' ? ' wait' : (kind === 'no' ? ' err' : '')));
+      ht.textContent = '정산 자동 인식 · ' + text;
+    }
   }
   function setOcrProgress(pct) {
     var wrap = $('ocrProgressWrap');
@@ -2133,6 +2356,8 @@
     $('camMeta').textContent = cameras.length
       ? ('v' + (camMeta.version == null ? '-' : camMeta.version) + ' · ' + (camMeta.updatedAt || '갱신 시각 없음') + ' · ' + fmtDateTime(camMeta.loadedAt))
       : '-';
+    var cp = $('camPill');
+    if (cp) cp.textContent = cameras.length ? (cameras.length + '건') : '-';
   }
 
   function loadCameras() {
@@ -2382,7 +2607,7 @@
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
       }).addTo(map);
-      trail = L.polyline([], { color: '#3b82f6', weight: 4, opacity: 0.7 }).addTo(map);
+      trail = L.polyline([], { color: '#2AC1BC', weight: 4, opacity: 0.75 }).addTo(map);
       log('[GPS] 지도 초기화 완료', 'ok');
       renderCameraMarkers();
       return map;
@@ -2554,6 +2779,7 @@
   ensureFirebase().catch(function () {});
   loadCameras();
 })();
+
 </script>
 </body>
 </html>
