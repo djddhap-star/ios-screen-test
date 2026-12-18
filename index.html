@@ -1098,10 +1098,29 @@
   // ============ 개발자 진단 모드 (상단 툴바 제목 '🛵 콜다오' 5회 연속 탭) ============
   // 기본 화면에서는 디버그 아코디언 4개(화면 공유·OCR·기기·로그)를 숨기고,
   // 개발자 진단 모드일 때만 보여줍니다.
+  // 관리자 계정(calldao1117@gmail.com)으로 로그인했을 때만 열립니다.
+  var DEV_MODE_ADMIN_EMAIL = 'calldao1117@gmail.com';
   var devMode = false;
   var titleTapCount = 0;
   var titleTapTimer = null;
+  function isDevAdmin() {
+    var cur = fb && fb.auth ? fb.auth.currentUser : null;
+    return !!(cur && String(cur.email || '').toLowerCase() === DEV_MODE_ADMIN_EMAIL);
+  }
+  // 로그아웃·계정 전환 시 아무 안내 없이 개발자 모드를 닫아 숨깁니다.
+  function closeDevModeQuietly() {
+    if (!devMode) return;
+    devMode = false;
+    document.body.classList.remove('dev-mode');
+    ['shareDebug', 'ocrDetail', 'deviceInfo', 'logAcc'].forEach(function (id) {
+      var el = $(id); if (el) el.open = false;
+    });
+    if (logEl) logEl.textContent = '';
+    titleTapCount = 0;
+    if (titleTapTimer) { clearTimeout(titleTapTimer); titleTapTimer = null; }
+  }
   function setDevMode(on) {
+    if (on && !isDevAdmin()) return;   // 관리자 계정이 아니면 열지 않음
     devMode = !!on;
     document.body.classList.toggle('dev-mode', devMode);
     if (devMode) {
@@ -1131,6 +1150,7 @@
       if (titleTapCount >= 5) {
         titleTapCount = 0;
         if (titleTapTimer) { clearTimeout(titleTapTimer); titleTapTimer = null; }
+        if (!isDevAdmin()) return;   // 비로그인·다른 계정: 아무 반응 없음 (토스트 포함)
         setDevMode(!devMode);
       }
     });
@@ -2647,6 +2667,8 @@
   }
 
   function onAuthUser(user) {
+    // 개발자 모드는 관리자 계정 전용: 로그아웃하거나 다른 계정으로 로그인하면 즉시 닫아 숨깁니다.
+    if (!user || String(user.email || '').toLowerCase() !== DEV_MODE_ADMIN_EMAIL) closeDevModeQuietly();
     if (user) {
       cloud.signedIn = true;
       cloud.uid = user.uid;
