@@ -325,65 +325,81 @@
     padding-right: 32px;
   }
 
-  /* ===== 오늘 수익 요약 카드 (view_day_summary) ===== */
+  /* ===== 배달장부 플랫폼 토글 (전체·배민·쿠팡·기타, v1.53) ===== */
+  .ledger-platform { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 2px 0 8px; }
+  button.lp-btn {
+    font: inherit; font-size: 11.5px; font-weight: 700; height: 34px; min-height: 34px; padding: 0 2px;
+    border: 1px solid var(--track); border-radius: 12px; background: var(--white); color: var(--ink-soft);
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  }
+  button.lp-btn.active { background: var(--brand-light); border-color: var(--brand); color: var(--brand-dark); }
+
+  /* ===== 이번 달 운행내역 카드 (activity_ledger.xml ①) ===== */
+  .card.month-card { text-align: center; padding: 9px 12px 12px; }
+  .month-head { position: relative; height: 28px; display: flex; align-items: center; justify-content: center; }
+  .month-title { font-family: var(--font-rider); font-size: 14px; color: var(--ink); }
+  button.month-gear {
+    position: absolute; right: -2px; top: 50%; transform: translateY(-50%);
+    width: 34px; height: 30px; border: none; border-radius: 12px; background: transparent;
+    font-size: 15px; cursor: pointer; touch-action: manipulation;
+  }
+  .month-revenue { margin-top: 2px; font-family: var(--font-rider); font-size: 24px; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .month-sub { margin-top: 2px; font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .month-cols, .day-cols { display: flex; align-items: center; margin-top: 9px; }
+  .month-col, .day-col { flex: 1 1 0; min-width: 0; text-align: center; }
+  .mc-val, .dc-val { font-family: var(--font-rider); font-size: 17px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .mc-lab, .dc-lab { margin-top: 1px; font-size: 10.5px; color: var(--ink-soft); }
+  .mc-div, .dc-div { flex: 0 0 auto; width: 1px; height: 28px; background: var(--track); }
+  .month-goal { margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--brand-dark); cursor: pointer; }
+  .month-pace { margin-top: 1px; font-size: 10.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+  /* ===== 날짜 요약 카드 (view_day_summary) ===== */
   .card.day-summary { text-align: center; padding: 10px 12px 11px; }
-  .day-date { font-family: var(--font-rider); font-size: 15px; color: var(--ink); }
-  .day-income-label { margin-top: 6px; font-size: 10px; color: var(--ink-soft); }
+  .day-date { font-family: var(--font-rider); font-size: 17px; color: var(--ink); }
+  .day-income-label { margin-top: 5px; font-size: 11px; color: var(--ink-soft); }
   .day-income-row { display: flex; align-items: baseline; justify-content: center; gap: 7px; margin-top: 1px; flex-wrap: wrap; }
   .day-income { font-family: var(--font-rider); font-size: 28px; line-height: 1.15; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
   .day-count { font-family: var(--font-rider); font-size: 15px; color: var(--ink-soft); }
   .day-count::after { content: "건"; }
-  .stats-row { display: flex; align-items: center; margin-top: 10px; }
-  .stat-col { flex: 1 1 0; min-width: 0; text-align: center; }
-  .stat-val { font-family: var(--font-rider); font-size: 16px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .stat-lab { font-size: 10px; color: var(--ink-soft); margin-top: 1px; }
-  .stat-div { width: 1px; height: 26px; background: var(--track); flex: 0 0 auto; }
 
   /* ===== 배달장부 월간 달력 (activity_ledger.xml · LedgerDayAdapter 기준) ===== */
   .cal-head { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
   button.cal-nav {
-    flex: 0 0 auto; width: 34px; height: 30px; min-height: 30px; padding: 0;
-    border: none; border-radius: 10px; background: var(--brand-light); color: var(--brand-dark);
-    font: inherit; font-size: 16px; font-weight: 700; line-height: 1; cursor: pointer; touch-action: manipulation;
+    flex: 0 0 auto; width: 36px; height: 30px; min-height: 30px; padding: 0;
+    border: none; border-radius: 10px; background: #EAE4FB; color: var(--ink);
+    font: inherit; font-size: 17px; font-weight: 700; line-height: 1; cursor: pointer; touch-action: manipulation;
   }
-  button.cal-nav:disabled { opacity: 0.35; cursor: default; }
+  button.cal-nav:disabled { background: #E2E2E2; color: #A3A3A3; opacity: 1; cursor: default; }
   .cal-month {
     flex: 1 1 auto; min-width: 0; text-align: center;
-    font-family: var(--font-rider); font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums;
+    font-family: var(--font-rider); font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums;
   }
   button.cal-today {
-    flex: 0 0 auto; height: 30px; min-height: 30px; padding: 0 8px;
+    flex: 0 0 auto; height: 30px; min-height: 30px; padding: 0 6px;
     border: none; border-radius: 10px; background: transparent; color: var(--brand-dark);
-    font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation;
   }
-  .cal-total {
-    display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap;
-    margin-top: 7px; padding: 7px 8px; border-radius: 12px; background: var(--surface-soft);
-    font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums;
-  }
-  .cal-total b { font-family: var(--font-rider); font-weight: 400; font-size: 15px; color: var(--brand-dark); }
-  .cal-total .cal-total-cnt b { color: var(--ink); }
-  .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 8px; }
-  .cal-dow span { text-align: center; font-size: 9.5px; font-weight: 700; color: var(--ink-soft); padding: 2px 0 4px; }
+  .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 9px; }
+  .cal-dow span { text-align: center; font-size: 11px; font-weight: 700; color: var(--ink-soft); padding: 2px 0 4px; }
   .cal-dow span:first-child { color: var(--reject); }
   .cal-dow span:last-child { color: var(--call); }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
   .cal-cell {
     appearance: none; -webkit-appearance: none; font: inherit; color: inherit;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-width: 0; height: 58px; min-height: 58px; padding: 2px 1px; margin: 0;
+    min-width: 0; height: 64px; min-height: 64px; padding: 2px 1px; margin: 0;
     border: none; border-radius: 13px; background: transparent; cursor: pointer;
     touch-action: manipulation; line-height: 1.15; overflow: hidden;
   }
   .cal-cell.blank { visibility: hidden; pointer-events: none; }
-  .cal-cell .d { font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .cal-cell .d { font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
   .cal-cell.sun .d { color: var(--reject); }
   .cal-cell.sat .d { color: var(--call); }
   .cal-cell .amt {
-    max-width: 100%; margin-top: 1px; font-size: 9px; font-weight: 700; color: var(--brand-dark);
+    max-width: 100%; margin-top: 2px; font-size: 10.5px; font-weight: 700; color: var(--brand-dark);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
   }
-  .cal-cell .cnt { font-size: 8.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .cal-cell .cnt { margin-top: 1px; font-size: 9.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .cal-cell.has .d { font-weight: 800; }
   .cal-cell.today { background: var(--brand-light); box-shadow: inset 0 0 0 1.5px var(--brand); }
   .cal-cell.today .d { color: var(--brand-dark); font-weight: 800; }
@@ -392,7 +408,23 @@
   .cal-cell.future { cursor: default; }
   .cal-cell.future .d { color: var(--dot-off); font-weight: 400; }
   .cal-cell:active:not(.future):not(.blank) { transform: scale(0.96); }
-  .cal-foot { margin-top: 5px; text-align: center; font-size: 9.5px; color: var(--ink-soft); }
+  .cal-foot { margin-top: 6px; text-align: center; font-size: 9.5px; color: var(--ink-soft); }
+
+  /* ===== 백업(JSON) 카드 ===== */
+  .backup-text {
+    width: 100%; min-height: 92px; resize: vertical;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; line-height: 1.45;
+    background: var(--surface-soft); color: var(--ink); border: 1px solid var(--track);
+    border-radius: 14px; padding: 9px 10px;
+  }
+  .backup-text:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(42, 193, 188, 0.16); background: var(--white); }
+  .file-btn {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font: inherit; font-weight: 700; font-size: 15px; line-height: 1.25;
+    border: 1px solid var(--track); border-radius: 14px; min-height: 48px; padding: 10px 8px;
+    background: var(--surface-soft); color: var(--brand-dark); cursor: pointer; touch-action: manipulation;
+  }
+  button.btn.block { width: 100%; margin-top: 8px; }
   .manual-target {
     margin: 0 0 6px; padding: 6px 8px; border-radius: 10px;
     background: var(--brand-light); color: var(--brand-dark);
@@ -536,7 +568,7 @@
             <div class="hero-title">콜다오</div>
             <div class="hero-status">
               <span class="dot" id="heroDot"></span>
-              <span id="heroStatusText">정산 자동 인식 · 꺼짐</span>
+              <span id="heroStatusText">운행 대기 중</span>
             </div>
           </div>
           <label class="switch" aria-label="정산 자동 인식 켜기">
@@ -544,9 +576,9 @@
             <span class="sw-track"></span>
           </label>
         </div>
-        <div class="hero-desc">배민커넥트·쿠팡이츠 <b>배달완료</b> 화면의 배달료를 읽어 장부에 자동으로 남겨요. (배민·쿠팡 · 첫 로딩 몇 초)</div>
-        <button id="startBtn" class="btn btn-brand hero-btn" type="button">▶ 화면 공유 시작</button>
-        <button id="stopBtn" class="btn btn-tonal hero-btn" type="button" disabled>■ 공유 중지</button>
+        <div class="hero-desc">운행을 시작하면 배민커넥트·쿠팡이츠의 <b>배달완료</b> 화면에서 배달료를 자동으로 읽어 장부에 남겨요.</div>
+        <button id="startBtn" class="btn btn-brand hero-btn" type="button">▶ 운행 시작</button>
+        <button id="stopBtn" class="btn btn-tonal hero-btn" type="button" disabled>■ 운행 종료</button>
         <div class="hero-times">
           <div class="hero-time-col">
             <div class="lab">오늘 정산 건수</div>
@@ -566,10 +598,10 @@
       </div>
 
       <div class="card">
-        <h2>🔍 정산 자동 인식 (배달완료 · 금액)</h2>
-        <div class="kv"><span class="k">인식 상태</span><span class="v" id="ocrStatus"><span class="badge gray">꺼짐</span></span></div>
-        <div class="kv"><span class="k">처리 횟수</span><span class="v" id="ocrCount">0</span></div>
-        <div class="kv"><span class="k">저장 위치</span><span class="v" id="saveTarget">이 기기 (localStorage)</span></div>
+        <h2>🔍 정산 자동 인식</h2>
+        <div class="kv"><span class="k">인식 상태</span><span class="v" id="ocrStatus"><span class="badge gray">대기</span></span></div>
+        <div class="kv"><span class="k">확인 횟수</span><span class="v" id="ocrCount">0</span></div>
+        <div class="kv"><span class="k">저장 위치</span><span class="v" id="saveTarget">내 기기 저장</span></div>
         <div class="ocr-progress" id="ocrProgressWrap"><div id="ocrProgressBar"></div></div>
         <div id="detectBox" class="detect-box">아직 감지된 정산이 없습니다. 배민커넥트·쿠팡이츠에서 <b>배달완료</b> 화면이 뜨면 금액을 읽어 자동으로 기록해요.</div>
       </div>
@@ -628,25 +660,44 @@
     <!-- ===================== TAB 2: 배달장부 (로컬 + Firestore) ===================== -->
     <section id="tab-ledger" class="tab-panel" hidden>
 
+      <div class="ledger-platform" id="ledgerPlatformToggle" role="tablist" aria-label="배달장부 플랫폼">
+        <button class="lp-btn active" type="button" data-platform="ALL" role="tab" aria-selected="true">전체</button>
+        <button class="lp-btn" type="button" data-platform="BAEMIN" role="tab" aria-selected="false">배민</button>
+        <button class="lp-btn" type="button" data-platform="COUPANG" role="tab" aria-selected="false">쿠팡</button>
+        <button class="lp-btn" type="button" data-platform="ETC" role="tab" aria-selected="false">🛵 기타</button>
+      </div>
+
+      <div class="card month-card" id="monthCard">
+        <div class="month-head">
+          <div class="month-title">💰 이번 달 운행내역</div>
+          <button id="goalBtn" class="month-gear" type="button" aria-label="목표 금액 설정">⚙️</button>
+        </div>
+        <div class="month-revenue" id="monthRevenue">0원</div>
+        <div class="month-sub" id="monthSub">완료 0건</div>
+        <div class="month-cols">
+          <div class="month-col"><div class="mc-val" id="monthHourly">-</div><div class="mc-lab">시급</div></div>
+          <div class="mc-div"></div>
+          <div class="month-col"><div class="mc-val" id="monthPer">-</div><div class="mc-lab">건당 평균</div></div>
+        </div>
+        <div class="month-goal" id="monthGoalLine" role="button" tabindex="0">🎯 목표 금액 설정</div>
+        <div class="month-pace" id="monthPaceLine"></div>
+      </div>
+
       <div class="card day-summary">
         <div class="day-date" id="todayDateLabel">오늘</div>
-        <div class="day-income-label" id="ledgerIncomeLabel">💰 오늘 수익</div>
+        <div class="day-income-label" id="ledgerIncomeLabel">오늘 수익</div>
         <div class="day-income-row">
           <span class="day-income" id="ledgerTodayAmount">0원</span>
           <span class="day-count" id="ledgerTodayCount">0</span>
         </div>
-        <div class="stats-row">
-          <div class="stat-col">
-            <div class="stat-val" id="ledgerAllCount">0</div>
-            <div class="stat-lab">전체 건수</div>
-          </div>
-          <div class="stat-div"></div>
-          <div class="stat-col">
-            <div class="stat-val" id="ledgerAllAmount">0원</div>
-            <div class="stat-lab">전체 금액</div>
-          </div>
+        <div class="day-cols">
+          <div class="day-col"><div class="dc-val" id="dayHourly">-</div><div class="dc-lab">시급</div></div>
+          <div class="dc-div"></div>
+          <div class="day-col"><div class="dc-val" id="dayPer">-</div><div class="dc-lab">건당 평균</div></div>
+          <div class="dc-div"></div>
+          <div class="day-col"><div class="dc-val" id="dayRide">-</div><div class="dc-lab">운행 시간</div></div>
         </div>
-        <p class="hint center" id="ledgerHint">이 기기의 localStorage에 저장됩니다.</p>
+        <p class="hint center" id="ledgerHint">이 기기에 저장돼요.</p>
       </div>
 
       <div class="card" id="ledgerCalendarCard">
@@ -655,10 +706,6 @@
           <div class="cal-month" id="calMonthLabel" aria-live="polite">2026년 12월</div>
           <button id="calNextBtn" class="cal-nav" type="button" aria-label="다음 달">›</button>
           <button id="calTodayBtn" class="cal-today" type="button">오늘</button>
-        </div>
-        <div class="cal-total">
-          <span>이번 달 수익 <b id="calMonthAmount">0원</b></span>
-          <span class="cal-total-cnt">· <b id="calMonthCount">0건</b></span>
         </div>
         <div class="cal-dow" aria-hidden="true">
           <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
@@ -669,17 +716,18 @@
       </div>
 
       <div class="card">
-        <h2>🔐 콜다오 계정 (Firebase)</h2>
+        <h2>🔐 콜다오 계정</h2>
         <div id="authSignedOut">
-          <p class="hint" style="margin-top:0">안드로이드 콜다오와 같은 이메일·비밀번호로 로그인하면 장부가 서로 이어져요. 로그인 전에도 이 기기에만 저장해 테스트할 수 있어요.</p>
+          <p class="hint" style="margin-top:0">안드로이드 콜다오와 같은 이메일·비밀번호로 로그인하면 장부가 서로 이어져요. 처음이면 회원가입으로 바로 시작할 수 있어요. 로그인 전에도 내 기기에만 저장할 수 있어요.</p>
           <div class="auth-form">
             <input id="loginEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="이메일" aria-label="이메일">
             <input id="loginPassword" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
           </div>
           <div class="btn-row lead">
             <button id="loginBtn" class="btn btn-primary" type="button">로그인</button>
-            <button id="resetBtn" class="btn btn-ghost" type="button">비밀번호 재설정</button>
+            <button id="signupBtn" class="btn btn-secondary" type="button">회원가입</button>
           </div>
+          <button id="resetBtn" class="btn btn-ghost block" type="button">비밀번호 재설정</button>
           <div id="loginMsg" class="auth-msg" aria-live="polite"></div>
         </div>
         <div id="authSignedIn" hidden>
@@ -717,6 +765,22 @@
         <h2>📋 기록 <span id="ledgerListCount" style="font-family:var(--font-body);font-size:11px;font-weight:400;color:var(--ink-soft);margin-left:4px"></span></h2>
         <div id="ledgerList" class="ledger-list"></div>
         <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.</div>
+      </div>
+
+      <div class="card">
+        <h2>💾 백업 (JSON) 가져오기 / 내보내기</h2>
+        <p class="hint" style="margin-top:0">장부를 JSON(<code>{ "2026-12-01": [pays…] }</code> 또는 <code>pays</code> 배열)으로 내보내고, 붙여넣거나 파일로 골라 현재 장부에 합칩니다. 이미 있는 기록은 건너뛰어요.</p>
+        <textarea id="backupText" class="backup-text" rows="4" placeholder='{"2026-12-01": [{"a": 3000, "t": 1764572400000, "k": "AUTO", "m": "배달료"}]}' aria-label="백업 JSON"></textarea>
+        <div class="btn-row">
+          <button id="backupImportBtn" class="btn btn-primary" type="button">📋 붙여넣은 JSON 합치기</button>
+          <button id="backupExportBtn" class="btn btn-secondary" type="button">⬇️ JSON 내보내기</button>
+        </div>
+        <div class="btn-row">
+          <label class="file-btn" for="backupFile">📂 파일 선택 (JSON)</label>
+          <input id="backupFile" type="file" accept=".json,application/json,text/plain" hidden>
+          <button id="backupClearBtn" class="btn btn-ghost" type="button">텍스트 비우기</button>
+        </div>
+        <div id="backupMsg" class="auth-msg ok" aria-live="polite"></div>
       </div>
     </section>
 
@@ -1401,6 +1465,25 @@
   // ---- 배달장부 월간 달력 상태·도우미 (LedgerActivity.kt / LedgerDayAdapter.kt 기준) ----
   var ledgerView = { year: 0, month: 0 };   // 달력에 보고 있는 달 (month: 1~12)
   var ledgerSelectedDate = '';              // 달력에서 고른 날짜 'YYYY-MM-DD'
+  var ledgerPlatform = 'ALL';               // 장부 플랫폼 토글: ALL · BAEMIN · COUPANG · ETC
+  var GOAL_KEY = 'coldao_ios_monthly_goal_v1';
+  var monthlyGoal = 0;
+
+  function loadGoal() {
+    try {
+      var v = parseInt(localStorage.getItem(GOAL_KEY) || '0', 10);
+      monthlyGoal = (isFinite(v) && v > 0) ? v : 0;
+    } catch (e) { monthlyGoal = 0; }
+  }
+  function editMonthlyGoal() {
+    var raw = window.prompt('이번 달 목표 금액 (원 · 비우고 확인하면 해제)', monthlyGoal > 0 ? String(monthlyGoal) : '');
+    if (raw === null) return;
+    var n = parseInt(String(raw).replace(/[^0-9]/g, ''), 10);
+    monthlyGoal = (isFinite(n) && n > 0) ? n : 0;
+    try { localStorage.setItem(GOAL_KEY, String(monthlyGoal)); } catch (e) {}
+    renderLedger();
+    log('🎯 목표 금액 ' + (monthlyGoal > 0 ? fmtWon(monthlyGoal) : '해제'), 'info');
+  }
 
   function ensureLedgerViewInit() {
     if (ledgerView.year) return;
@@ -1429,10 +1512,15 @@
     }
     return man.toFixed(1) + '만';
   }
-  // 날짜별 정산 건수·금액·기록 모음
+  function ledgerEntriesFiltered() {
+    var list = allEntries();
+    if (ledgerPlatform === 'ALL') return list;
+    return list.filter(function (e) { return normalizePlatform(e.platform) === ledgerPlatform; });
+  }
+  // 날짜별 정산 건수·금액·기록 모음 (지금 고른 플랫폼 장부 기준)
   function ledgerByDate() {
     var map = {};
-    allEntries().forEach(function (e) {
+    ledgerEntriesFiltered().forEach(function (e) {
       var d = String(e.date || '');
       if (!d) return;
       var g = map[d];
@@ -1476,22 +1564,14 @@
     renderLedger();
   }
 
-  function renderLedgerCalendar(byDate) {
+  function renderLedgerCalendar(byDate, monthAmount, monthCount) {
     ensureLedgerViewInit();
     var today = dateKey();
     var y = ledgerView.year, m = ledgerView.month;
     var prefix = y + '-' + pad2(m) + '-';
-    $('calMonthLabel').textContent = y + '년 ' + m + '월';
+    $('calMonthLabel').textContent = y + '년 ' + m + '월' + (ledgerPlatform === 'ALL' ? '' : ' · ' + platformLabel(ledgerPlatform));
     $('calNextBtn').disabled = isCurrentLedgerMonth();
 
-    var monthAmount = 0, monthCount = 0;
-    Object.keys(byDate).forEach(function (date) {
-      if (date.indexOf(prefix) !== 0) return;
-      monthAmount += byDate[date].amount;
-      monthCount += byDate[date].count;
-    });
-    $('calMonthAmount').textContent = fmtWon(monthAmount);
-    $('calMonthCount').textContent = monthCount + '건';
     var emptyEl = $('calEmpty');
     if (emptyEl) emptyEl.hidden = !(monthAmount === 0 && monthCount === 0);
 
@@ -1561,20 +1641,53 @@
     var byDate = ledgerByDate();
     var sel = ledgerSelectedDate || today;
     var selDay = byDate[sel] || { amount: 0, count: 0, entries: [] };
+    var monthPrefix = ledgerView.year + '-' + pad2(ledgerView.month) + '-';
+    var monthAmount = 0, monthCount = 0;
+    Object.keys(byDate).forEach(function (date) {
+      if (date.indexOf(monthPrefix) !== 0) return;
+      monthAmount += byDate[date].amount;
+      monthCount += byDate[date].count;
+    });
+    var pSuffix = ledgerPlatform === 'ALL' ? '' : ' · ' + platformLabel(ledgerPlatform) + ' 장부';
 
-    // 홈 탭의 오늘 수익 (항상 오늘 기준)
+    // 홈 탭의 오늘 수익 (항상 오늘 기준, 전체 기록)
     $('todayCount').textContent = String(s.todayCount);
     $('todayAmount').textContent = fmtWon(s.todayAmount);
 
-    // 배달장부 요약 카드 — 달력에서 고른 날짜 기준
+    // ① 이번 달 운행내역 카드
+    $('monthRevenue').textContent = fmtWon(monthAmount);
+    $('monthSub').textContent = '완료 ' + monthCount + '건';
+    $('monthHourly').textContent = '-';
+    $('monthPer').textContent = monthCount > 0 ? fmtWon(Math.round(monthAmount / monthCount)) : '-';
+    var gl = $('monthGoalLine'), pl = $('monthPaceLine');
+    if (monthlyGoal > 0) {
+      gl.textContent = '🎯 목표 ' + fmtWon(monthlyGoal);
+      if (isCurrentLedgerMonth()) {
+        var nowD = new Date();
+        var lastDay = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate();
+        var daysLeft = lastDay - nowD.getDate() + 1;
+        var remain = Math.max(0, monthlyGoal - monthAmount);
+        if (remain <= 0) pl.textContent = '이번 달 목표 달성! 🎉';
+        else if (daysLeft > 0) pl.textContent = '이번 달 근무 ' + daysLeft + '일 남음 · 하루 ' + fmtWon(Math.ceil(remain / daysLeft)) + '씩';
+        else pl.textContent = '';
+      } else {
+        pl.textContent = '';
+      }
+    } else {
+      gl.textContent = '🎯 목표 금액 설정 (눌러서 입력)';
+      pl.textContent = '';
+    }
+
+    // ② 오늘·선택일 요약 카드 — 달력에서 고른 날짜 기준
     var tdl = $('todayDateLabel');
-    if (tdl) tdl.textContent = prettyDateKo(sel) + (sel === today ? ' · 오늘' : '');
+    if (tdl) tdl.textContent = prettyDateKo(sel) + pSuffix;
     var incomeLab = $('ledgerIncomeLabel');
-    if (incomeLab) incomeLab.textContent = (sel === today) ? '💰 오늘 수익' : '💰 그날 수익';
+    if (incomeLab) incomeLab.textContent = (sel === today) ? '오늘 수익' : '그날 수익';
     $('ledgerTodayCount').textContent = String(selDay.count);
     $('ledgerTodayAmount').textContent = fmtWon(selDay.amount);
-    $('ledgerAllCount').textContent = String(s.allCount);
-    $('ledgerAllAmount').textContent = fmtWon(s.allAmount);
+    $('dayHourly').textContent = '-';
+    $('dayPer').textContent = selDay.count > 0 ? fmtWon(Math.round(selDay.amount / selDay.count)) : '-';
+    $('dayRide').textContent = '-';
 
     var mtl = $('manualDateLabel');
     if (mtl) mtl.textContent = '📅 ' + prettyDateKo(sel) + (sel === today ? ' · 오늘' : '') + '에 추가';
@@ -1589,15 +1702,15 @@
     });
 
     $('saveTarget').textContent = cloud.signedIn
-      ? ('Firebase 계정 · ' + (cloud.email || shortUid()))
-      : '이 기기 (localStorage)';
+      ? ('콜다오 계정 · ' + (cloud.email || shortUid()))
+      : '내 기기 저장';
     $('ledgerHint').textContent = cloud.signedIn
-      ? ('Firestore users/' + shortUid() + '/days/{날짜} 에 안드로이드 콜다오와 같은 형식(json · pays)으로 저장됩니다. 새 정산 건은 자동으로 계정에 저장돼요.')
-      : '지금은 이 기기(localStorage)에만 저장됩니다. 위에서 로그인하면 안드로이드 콜다오와 장부가 이어져요.';
+      ? '콜다오 계정과 이어져 있어요. 새 정산 건은 자동으로 계정에 저장돼요.'
+      : '지금은 내 기기에만 저장돼요. 로그인하면 안드로이드 콜다오와 장부가 이어져요.';
 
-    renderLedgerCalendar(byDate);
+    renderLedgerCalendar(byDate, monthAmount, monthCount);
 
-    // 기록 목록 — 고른 날짜의 기록만
+    // ③ 기록 목록 — 고른 날짜의 기록만
     var list = selDay.entries.slice();
     $('ledgerListCount').textContent = prettyDateKo(sel) + ' · ' + list.length + '건';
     var listEl = $('ledgerList');
@@ -1605,8 +1718,8 @@
     if (!list.length) {
       $('ledgerEmpty').style.display = '';
       $('ledgerEmpty').textContent = (sel === today)
-        ? '이 날 아직 기록이 없습니다. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.'
-        : prettyDateKo(sel) + '에는 기록이 없습니다. "+1건 추가"로 그 날 기록을 넣을 수 있어요.';
+        ? '오늘은 아직 기록이 없어요. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.'
+        : prettyDateKo(sel) + '에는 기록이 없어요. "+1건 추가"로 그 날 기록을 넣을 수 있어요.';
       return;
     }
     $('ledgerEmpty').style.display = 'none';
@@ -1633,7 +1746,7 @@
 
     var obadge = document.createElement('span');
     obadge.className = 'badge ' + (e.origin === 'cloud' ? 'blue' : (e.origin === 'pending' ? 'wait' : 'gray'));
-    obadge.textContent = e.origin === 'cloud' ? '☁️ 계정' : (e.origin === 'pending' ? '⏳ 저장 대기' : '📱 로컬');
+    obadge.textContent = e.origin === 'cloud' ? '☁️ 계정' : (e.origin === 'pending' ? '⏳ 저장 대기' : '📱 내 기기');
     top.appendChild(obadge);
 
     var time = document.createElement('span');
@@ -1964,6 +2077,8 @@
   function fbAuthMessage(err) {
     var s = String((err && err.code) || '') + ' ' + String((err && err.message) || err || '');
     if (s.indexOf('invalid-email') >= 0 || s.indexOf('INVALID_EMAIL') >= 0) return '이메일 형식이 맞지 않아요';
+    if (s.indexOf('email-already-in-use') >= 0 || s.indexOf('EMAIL_EXISTS') >= 0) return '이미 가입된 이메일이에요. 로그인해 주세요';
+    if (s.indexOf('weak-password') >= 0 || s.indexOf('WEAK_PASSWORD') >= 0) return '비밀번호는 6자 이상이어야 해요';
     if (s.indexOf('invalid-credential') >= 0 || s.indexOf('INVALID_LOGIN_CREDENTIALS') >= 0 ||
         s.indexOf('wrong-password') >= 0 || s.indexOf('user-not-found') >= 0) return '이메일 또는 비밀번호가 맞지 않아요';
     if (s.indexOf('too-many-requests') >= 0 || s.indexOf('TOO_MANY') >= 0) return '시도가 너무 많아요. 잠시 뒤에 다시 해 주세요';
@@ -1994,11 +2109,11 @@
       signedIn.hidden = true;
       if (cloud.status === 'error') {
         pill.classList.add('err');
-        pill.textContent = '☁️ 계정 오류 · 로컬';
+        pill.textContent = '☁️ 계정 오류 · 내 기기';
       } else if (cloud.status === 'init') {
         pill.textContent = '☁️ 연결 중…';
       } else {
-        pill.textContent = '📱 로컬 모드 · 로그인';
+        pill.textContent = '📱 내 기기 저장 · 로그인';
       }
     }
   }
@@ -2023,6 +2138,25 @@
 
   $('loginPassword').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') $('loginBtn').click();
+  });
+
+  $('signupBtn').addEventListener('click', function () {
+    var email = ($('loginEmail').value || '').trim();
+    var pw = $('loginPassword').value || '';
+    if (!email || !pw) { setLoginMsg('이메일과 비밀번호를 모두 넣어 주세요', false); return; }
+    if (pw.length < 6) { setLoginMsg('비밀번호는 6자 이상이어야 해요', false); return; }
+    setLoginMsg('가입하는 중…', true);
+    $('signupBtn').disabled = true;
+    ensureFirebase().then(function (f) {
+      return f.authMod.createUserWithEmailAndPassword(f.auth, email, pw);
+    }).then(function () {
+      $('loginPassword').value = '';
+      setLoginMsg('가입 완료 · 바로 로그인됐어요', true);
+    }).catch(function (err) {
+      setLoginMsg(fbAuthMessage(err), false);
+    }).then(function () {
+      $('signupBtn').disabled = false;
+    });
   });
 
   $('resetBtn').addEventListener('click', function () {
@@ -2064,6 +2198,26 @@
   $('calPrevBtn').addEventListener('click', function () { shiftLedgerMonth(-1); });
   $('calNextBtn').addEventListener('click', function () { shiftLedgerMonth(1); });
   $('calTodayBtn').addEventListener('click', function () { goLedgerToday(); });
+  $('goalBtn').addEventListener('click', editMonthlyGoal);
+  $('monthGoalLine').addEventListener('click', editMonthlyGoal);
+  $('monthGoalLine').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editMonthlyGoal(); }
+  });
+
+  var platformButtons = Array.prototype.slice.call(document.querySelectorAll('#ledgerPlatformToggle .lp-btn'));
+  platformButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      ledgerPlatform = btn.getAttribute('data-platform') || 'ALL';
+      platformButtons.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      var mp = $('manualPlatform');
+      if (mp && ledgerPlatform !== 'ALL') mp.value = ledgerPlatform;
+      renderLedger();
+    });
+  });
 
   $('manualAddBtn').addEventListener('click', function () {
     ensureLedgerViewInit();
@@ -2079,20 +2233,242 @@
     log('수동 장부 추가 · ' + prettyDateKo(targetDate) + ' · ' + fmtWon(entry.amount) + ' · ' + platformLabel(platform) + (note ? ' · ' + note : ''), 'ok');
     amtInput.value = '';
     noteInput.value = '';
+    if (ledgerPlatform !== 'ALL' && ledgerPlatform !== platform) {
+      toast(platformLabel(platform) + ' 장부에 추가했어요 · 위에서 ' + platformLabel(platform) + '를 고르면 보여요', 2400);
+    } else {
+      toast('✅ ' + prettyDateKo(targetDate) + ' · ' + fmtWon(entry.amount) + ' 추가');
+    }
   });
 
   $('ledgerClearBtn').addEventListener('click', function () {
     if (!localEntries.length) {
+      toast('내 기기에만 저장된 기록이 없어요');
       log('이 기기에만 저장된 로컬 기록이 없습니다. (계정 장부는 Firestore에 있어요)', 'info');
       return;
     }
     if (window.confirm) {
-      if (!window.confirm('이 기기에만 저장된 로컬 기록 ' + localEntries.length + '건을 지울까요? (Firestore 계정 장부는 그대로예요)')) return;
+      if (!window.confirm('내 기기에만 저장된 기록 ' + localEntries.length + '건을 지울까요? (계정 장부는 그대로예요)')) return;
     }
     localEntries = [];
     saveLocal();
     renderLedger();
     log('📱 이 기기 로컬 기록 전체 비움', 'warn');
+  });
+
+  // ============================================================================
+  // 백업(JSON) 내보내기 / 가져오기 — { "YYYY-MM-DD": [pays…] } 또는 pays 배열을 받아 합칩니다.
+  // ============================================================================
+  function setBackupMsg(text, ok) {
+    var el = $('backupMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'auth-msg' + (ok ? ' ok' : '');
+  }
+
+  function ledgerExportObject() {
+    var out = {};
+    allEntries().forEach(function (e) {
+      var d = String(e.date || '');
+      if (!d) return;
+      if (!out[d]) out[d] = [];
+      out[d].push(payFromEntry(e));
+    });
+    Object.keys(out).forEach(function (d) {
+      out[d].sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
+    });
+    return out;
+  }
+
+  function middayMs(date) {
+    var p = String(date).split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0).getTime();
+  }
+
+  // 여러 모양의 백업 JSON을 [{date, pay}] 로 풀어 줍니다.
+  function collectImportPays(text) {
+    var src = String(text || '').trim();
+    if (!src) throw new Error('가져올 JSON 텍스트가 비어 있어요');
+    var obj;
+    try { obj = JSON.parse(src); }
+    catch (e) { throw new Error('JSON 형식이 아니에요 · ' + (e && e.message ? e.message : String(e))); }
+    var out = [];
+    var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+    function pushOne(entry, dateHint) {
+      if (entry == null) return;
+      if (typeof entry === 'number') {
+        if (!DATE_RE.test(dateHint)) return;
+        var t0 = middayMs(dateHint);
+        out.push({ date: dateHint, pay: { i: 'imp-' + dateHint + '-' + out.length, t: t0, a: Math.round(entry), k: 'MANUAL', m: '가져오기', c: 1, n: 1, l: 0 } });
+        return;
+      }
+      if (typeof entry !== 'object') return;
+      var date = String(entry.date || entry.d || dateHint || '').slice(0, 10);
+      if (!DATE_RE.test(date)) return;
+      var amount = Number(entry.a != null ? entry.a : (entry.amount != null ? entry.amount : entry.fee));
+      if (!isFinite(amount)) return;
+      var t = Number(entry.t != null ? entry.t : entry.at);
+      if (!isFinite(t) || t <= 0) t = middayMs(date);
+      var kindRaw = String(entry.k || entry.kind || 'AUTO').toUpperCase();
+      var kind = (kindRaw === 'MANUAL' || kindRaw === 'DEFAULT') ? kindRaw : 'AUTO';
+      if (entry.source === 'OCR') kind = 'AUTO';
+      var count = Math.max(1, Math.min(20, Math.round(Number(entry.c != null ? entry.c : entry.count) || 1)));
+      var accepts = Math.max(0, Math.round(Number(entry.n != null ? entry.n : entry.accepts) || count));
+      var memo = String(entry.m != null ? entry.m : (entry.memo != null ? entry.memo : (entry.note != null ? entry.note : '가져오기'))).trim().slice(0, 40);
+      var pay = {
+        i: String(entry.i || entry.id || ('imp-' + date + '-' + out.length + '-' + t)),
+        t: t,
+        a: Math.max(0, Math.round(amount)),
+        k: kind,
+        m: memo,
+        c: count,
+        n: accepts,
+        l: Number(entry.l != null ? entry.l : entry.linkAt) || 0
+      };
+      var pl = String(entry.p || entry.platform || '').toUpperCase();
+      if (pl === 'COUPANG' || pl === 'ETC') pay.p = pl;
+      out.push({ date: date, pay: pay });
+    }
+    function addDayArray(date, arr) {
+      if (!DATE_RE.test(String(date || '')) || !Array.isArray(arr)) return;
+      arr.forEach(function (e) { pushOne(e, String(date)); });
+    }
+
+    if (Array.isArray(obj)) {
+      obj.forEach(function (e) {
+        if (e && typeof e === 'object' && Array.isArray(e.pays)) {
+          addDayArray(String(e.date || e.d || '').slice(0, 10), e.pays);
+        } else if (e && typeof e === 'object') {
+          pushOne(e, String(e.date || e.d || '').slice(0, 10));
+        }
+      });
+    } else if (obj && typeof obj === 'object') {
+      if (Array.isArray(obj.pays)) {
+        var topDate = String(obj.date || '').slice(0, 10);
+        obj.pays.forEach(function (e) {
+          pushOne(e, String((e && (e.date || e.d)) || topDate).slice(0, 10));
+        });
+      } else if (obj.days && typeof obj.days === 'object') {
+        Object.keys(obj.days).forEach(function (d) {
+          var v = obj.days[d];
+          var j = (v && v.json) ? v.json : v;
+          if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { j = null; } }
+          if (j && Array.isArray(j.pays)) addDayArray(d.slice(0, 10), j.pays);
+          else if (Array.isArray(j)) addDayArray(d.slice(0, 10), j);
+        });
+      } else {
+        Object.keys(obj).forEach(function (k) {
+          if (DATE_RE.test(k)) addDayArray(k, obj[k]);
+        });
+      }
+    }
+    return out;
+  }
+
+  function importLedgerJson(text) {
+    var items;
+    try {
+      items = collectImportPays(text);
+    } catch (e) {
+      setBackupMsg('❌ ' + (e && e.message ? e.message : String(e)), false);
+      log('💾 백업 가져오기 실패 · ' + (e && e.message ? e.message : String(e)), 'err');
+      return false;
+    }
+    if (!items.length) {
+      setBackupMsg('❌ 합칠 기록을 찾지 못했어요. { "2026-12-01": [pays…] } 형식인지 확인해 주세요', false);
+      return false;
+    }
+    var existingId = {};
+    var existingSig = {};
+    allEntries().forEach(function (e) {
+      existingId[e.date + '|' + e.id] = true;
+      existingSig[e.date + '|' + (e.at || 0) + '|' + (e.amount || 0) + '|' + (e.memo || '') + '|' + deliveryCountOf(e)] = true;
+    });
+    var added = 0, skipped = 0;
+    var newLocal = [];
+    var useCloud = cloud.signedIn && !!fb;
+    items.forEach(function (it) {
+      var idKey = it.date + '|' + it.pay.i;
+      var sig = it.date + '|' + (it.pay.t || 0) + '|' + (it.pay.a || 0) + '|' + (it.pay.m || '') + '|' + (it.pay.c || 1);
+      if (existingId[idKey] || existingSig[sig]) { skipped++; return; }
+      existingId[idKey] = true;
+      existingSig[sig] = true;
+      added++;
+      if (useCloud) {
+        pendingEntries.push({ uid: cloud.uid, date: it.date, pay: it.pay });
+      } else {
+        newLocal.push(normalizeLocalEntry({
+          id: it.pay.i, date: it.date, at: it.pay.t, amount: it.pay.a, kind: it.pay.k,
+          memo: it.pay.m, count: it.pay.c, accepts: it.pay.n, linkAt: it.pay.l, platform: it.pay.p || 'BAEMIN'
+        }));
+      }
+    });
+    if (useCloud) {
+      savePending();
+      flushPending();
+    } else if (newLocal.length) {
+      localEntries = newLocal.concat(localEntries);
+      if (localEntries.length > 4000) localEntries.length = 4000;
+      saveLocal();
+    }
+    var msg = '✅ ' + added + '건 합침' + (skipped ? ' · 이미 있는 ' + skipped + '건은 건너뜀' : '') + (useCloud ? ' · 계정에 저장 중' : ' · 내 기기에 저장');
+    setBackupMsg(msg, true);
+    toast(msg, 2400);
+    log('💾 백업 가져오기 · ' + msg, 'ok');
+    renderLedger();
+    return true;
+  }
+
+  function exportLedgerJson() {
+    var obj = ledgerExportObject();
+    var days = Object.keys(obj).length;
+    var count = 0;
+    Object.keys(obj).forEach(function (d) { count += obj[d].length; });
+    if (!count) {
+      setBackupMsg('내보낼 장부 기록이 없어요', false);
+      return;
+    }
+    var text = JSON.stringify(obj, null, 2);
+    $('backupText').value = text;
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'coldao-ledger-' + dateKey() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (e) {
+      log('💾 파일 저장 실패(텍스트로 복사 가능) · ' + (e && e.message ? e.message : String(e)), 'warn');
+    }
+    var msg = '✅ ' + days + '일 · ' + count + '건을 JSON으로 내보냈어요 (파일 저장 + 아래 텍스트 복사 가능)';
+    setBackupMsg(msg, true);
+    log('💾 백업 내보내기 · ' + days + '일 · ' + count + '건', 'ok');
+  }
+
+  $('backupExportBtn').addEventListener('click', exportLedgerJson);
+  $('backupImportBtn').addEventListener('click', function () { importLedgerJson($('backupText').value); });
+  $('backupClearBtn').addEventListener('click', function () {
+    $('backupText').value = '';
+    setBackupMsg('', true);
+  });
+  $('backupFile').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || '');
+      $('backupText').value = text;
+      importLedgerJson(text);
+      e.target.value = '';
+    };
+    reader.onerror = function () {
+      setBackupMsg('❌ 파일을 읽지 못했어요', false);
+      e.target.value = '';
+    };
+    reader.readAsText(f);
   });
 
   // ============================================================================
@@ -2112,7 +2488,7 @@
     var hd = $('heroDot'), ht = $('heroStatusText');
     if (hd && ht) {
       hd.className = 'dot' + (kind === 'ok' ? ' on' : (kind === 'wait' ? ' wait' : (kind === 'no' ? ' err' : '')));
-      ht.textContent = '정산 자동 인식 · ' + text;
+      ht.textContent = (kind === 'ok') ? '운행 중 · 자동 정산' : (kind === 'wait' ? '정산 인식 준비 중…' : (kind === 'no' ? '정산 인식 점검 필요' : '운행 대기 중'));
     }
   }
   function setOcrProgress(pct) {
@@ -3052,6 +3428,7 @@
   migrateLegacy();
   loadPending();
   loadDedupe();
+  loadGoal();
   renderLedger();
   updateAuthUI();
   log('임시 장부 로드 · 로컬 ' + localEntries.length + '건 · 대기 ' + pendingEntries.length + '건', 'info');
