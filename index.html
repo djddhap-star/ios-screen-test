@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1120">
-<title>콜다오 iOS 사파리 테스트페이지</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="콜다오">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>콜다오 iOS 웹앱 · 정산 자동인식 · 단속카메라 지도</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -20,8 +27,20 @@
     overflow-x: hidden;
   }
   header { padding: 0 2px; }
+  .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .head-title { min-width: 0; }
   h1 { font-size: 18px; margin: 0 0 1px; letter-spacing: -0.01em; }
+  h1 .ver { font-size: 11px; font-weight: 700; color: #93c5fd; background: #1e3a8a; border-radius: 6px; padding: 1px 5px; vertical-align: 2px; }
   .sub { color: #94a3b8; font-size: 11.5px; margin: 0 0 8px; }
+  .acct-pill {
+    flex: 0 0 auto; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: inherit; font-size: 11px; font-weight: 700;
+    min-height: 34px; border-radius: 999px; padding: 7px 10px;
+    border: 1px solid #22314f; background: #111c33; color: #94a3b8;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .acct-pill.on { background: #064e3b; border-color: #065f46; color: #6ee7b7; }
+  .acct-pill.err { background: #7f1d1d; border-color: #991b1b; color: #fecaca; }
 
   .tabs {
     position: sticky; top: 0; z-index: 20;
@@ -48,7 +67,7 @@
   .card h2 { font-size: 12.5px; font-weight: 700; color: #93c5fd; margin: 0 0 7px; letter-spacing: 0.01em; }
   .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; }
   .kv .k { color: #94a3b8; flex: 0 0 auto; }
-  .kv .v { text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
+  .kv .v { text-align: right; word-break: break-word; font-variant-numeric: tabular-nums; min-width: 0; }
   .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
   .badge.ok { background: #064e3b; color: #6ee7b7; }
   .badge.no { background: #7f1d1d; color: #fca5a5; }
@@ -140,6 +159,12 @@
   .counter .val { font-size: 19px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; line-height: 1.25; }
   .counter .val.won { color: #6ee7b7; }
 
+  .detect-box {
+    margin: 8px 0 0; background: #0b1428; border: 1px solid #22314f; border-radius: 10px;
+    padding: 8px 10px; font-size: 12.5px; color: #cbd5e1; word-break: break-word;
+  }
+  .detect-box.hit { border-color: #059669; background: #022c22; color: #a7f3d0; font-weight: 700; }
+
   #ocrText {
     margin: 8px 0 0; background: #020617; border: 1px solid #1e293b; border-radius: 10px;
     padding: 8px 9px; min-height: 54px; max-height: 150px; overflow-y: auto;
@@ -157,6 +182,25 @@
     font-variant-numeric: tabular-nums;
   }
   .ledger-form input::placeholder { color: #64748b; }
+  .auth-form { display: grid; gap: 8px; margin: 8px 0; }
+  .auth-form input {
+    font: inherit; font-size: 15px; min-height: 48px;
+    background: #0b1428; color: #f8fafc; border: 1px solid #22314f;
+    border-radius: 11px; padding: 8px 10px; width: 100%;
+  }
+  .auth-form input::placeholder { color: #64748b; }
+  .auth-msg { font-size: 12px; color: #fca5a5; min-height: 17px; font-weight: 700; }
+  .auth-msg.ok { color: #6ee7b7; }
+
+  .platform-row { margin-bottom: 8px; }
+  select.platform-select {
+    width: 100%; font: inherit; font-size: 15px; min-height: 48px;
+    background: #0b1428; color: #f8fafc; border: 1px solid #22314f;
+    border-radius: 11px; padding: 6px 10px;
+  }
+  .platform-summary { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #0b1428; border: 1px solid #22314f; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+
   .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ledger-list { display: flex; flex-direction: column; gap: 6px; }
   .ledger-item {
@@ -165,7 +209,7 @@
     padding: 7px 8px 7px 10px;
   }
   .ledger-item .l-main { flex: 1 1 auto; min-width: 0; }
-  .ledger-item .l-top { font-size: 12.5px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .ledger-item .l-top { font-size: 12.5px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
   .ledger-item .l-time { color: #94a3b8; font-size: 11px; font-variant-numeric: tabular-nums; }
   .ledger-item .l-note { font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ledger-item .l-amt { font-weight: 800; font-size: 14px; color: #6ee7b7; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -175,29 +219,83 @@
     font-size: 16px; font-weight: 700; cursor: pointer;
   }
 
-  /* GPS */
+  /* GPS + camera */
   #map { height: 340px; width: 100%; border-radius: 12px; border: 1px solid #22314f; background: #0b1428; overflow: hidden; }
   .leaflet-container { background: #0b1428; font-family: inherit; }
   .gps-dot { width: 16px; height: 16px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(59,130,246,0.45); }
+  .cam-pin {
+    width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff;
+    font-size: 10px; font-weight: 800; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(220,38,38,0.35);
+  }
+  .cam-pin.other { background: #64748b; box-shadow: 0 0 0 2px rgba(100,116,139,0.35); }
   .map-note { font-size: 10.5px; color: #94a3b8; margin-top: 4px; text-align: right; }
   .map-note a { color: #60a5fa; }
   .gps-status-ok { color: #6ee7b7; }
   .gps-status-err { color: #fca5a5; }
+
+  .speed-box {
+    display: flex; align-items: baseline; justify-content: center; gap: 6px;
+    background: #0b1428; border: 1px solid #22314f; border-radius: 12px;
+    padding: 10px 8px 8px; margin-bottom: 8px;
+  }
+  .speed-val { font-size: 40px; font-weight: 800; line-height: 1; color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .speed-unit { font-size: 13px; font-weight: 700; color: #94a3b8; }
+  .near-list { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
+  .near-item { display: flex; justify-content: space-between; gap: 8px; background: #0b1428; border: 1px solid #22314f; border-radius: 9px; padding: 6px 9px; font-size: 12px; }
+  .near-item .n { color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .near-item .d { font-weight: 800; color: #94a3b8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .near-item.near .d { color: #f87171; }
+
+  /* 카메라 접근 배너 */
+  .cam-banner {
+    position: fixed; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); z-index: 60;
+    background: #7f1d1d; border: 1px solid #f87171; border-radius: 14px;
+    padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .cam-banner[hidden] { display: none; }
+  .cam-banner-text { flex: 1 1 auto; font-size: 14px; font-weight: 800; color: #fff; line-height: 1.35; min-width: 0; }
+  .cam-banner-text small { display: block; font-weight: 400; font-size: 11.5px; color: #fecaca; }
+  .cam-banner-close {
+    flex: 0 0 auto; width: 38px; height: 38px; border: none; border-radius: 9px;
+    background: #450a0a; color: #fecaca; font-weight: 700; font-size: 15px; cursor: pointer;
+  }
+
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: max(18px, env(safe-area-inset-bottom)); z-index: 70;
+    background: #0f172a; border: 1px solid #3b82f6; color: #e2e8f0;
+    padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: calc(100vw - 32px); text-align: center;
+  }
+  .toast[hidden] { display: none; }
 </style>
 </head>
 <body>
   <header>
-    <h1>콜다오 iOS 사파리 테스트페이지</h1>
-    <p class="sub">화면공유·OCR · 임시 장부 · GPS 지도</p>
+    <div class="head-row">
+      <div class="head-title">
+        <h1>콜다오 <span class="ver">iOS 웹앱</span></h1>
+        <p class="sub">정산 자동인식 · 장부 · 단속카메라 지도</p>
+      </div>
+      <button id="acctPill" class="acct-pill" type="button" aria-label="콜다오 계정 상태">☁️ 연결 중…</button>
+    </div>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="테스트 탭">
-    <button class="tab active" type="button" data-tab="share" role="tab" aria-selected="true">화면공유·OCR</button>
-    <button class="tab" type="button" data-tab="ledger" role="tab" aria-selected="false">임시 장부</button>
-    <button class="tab" type="button" data-tab="gps" role="tab" aria-selected="false">GPS 지도</button>
+  <div id="camBanner" class="cam-banner" hidden role="alert">
+    <div class="cam-banner-text" id="camBannerText"></div>
+    <button id="camBannerClose" class="cam-banner-close" type="button" aria-label="알림 닫기">✕</button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="콜다오 탭">
+    <button class="tab active" type="button" data-tab="share" role="tab" aria-selected="true">정산 인식</button>
+    <button class="tab" type="button" data-tab="ledger" role="tab" aria-selected="false">장부</button>
+    <button class="tab" type="button" data-tab="gps" role="tab" aria-selected="false">단속카메라</button>
   </nav>
 
-  <!-- ===================== TAB 1: 화면공유 & OCR ===================== -->
+  <!-- ===================== TAB 1: 정산 자동 인식 (화면공유 + OCR) ===================== -->
   <section id="tab-share" class="tab-panel">
 
     <div class="card">
@@ -230,7 +328,7 @@
           <div class="kv"><span class="k">페이지 상태</span><span class="v" id="visState">visible</span></div>
         </div>
       </div>
-      <p class="hint">공유 중 2초마다 <b>&lt;video&gt;</b> 프레임을 캡처합니다. 다른 앱(배민커넥트·쿠팡이츠)으로 10초 정도 나갔다가 돌아와 아래 썸네일을 확인하세요.</p>
+      <p class="hint">공유 중 2초마다 <b>&lt;video&gt;</b> 프레임을 캡처합니다. 배민커넥트·쿠팡이츠 앱으로 나갔다가 돌아와 아래 썸네일을 확인하세요.</p>
     </div>
 
     <div class="card">
@@ -240,31 +338,33 @@
     </div>
 
     <div class="card">
-      <h2>OCR 글자읽기 (Tesseract.js · kor+eng)</h2>
+      <h2>정산 자동 인식 (배달완료 · 금액)</h2>
       <div class="switch-row">
-        <span class="switch-label">OCR 글자읽기 켜기<small>켜면 캡처 프레임을 한국어+영어로 읽습니다 (첫 로딩 몇 초 소요)</small></span>
-        <label class="switch" aria-label="OCR 글자읽기 켜기">
+        <span class="switch-label">정산 자동 인식 켜기<small>배달완료 화면의 배달료를 읽어 장부에 자동으로 남겨요 (배민·쿠팡 · 첫 로딩 몇 초)</small></span>
+        <label class="switch" aria-label="정산 자동 인식 켜기">
           <input type="checkbox" id="ocrToggle">
           <span class="track"></span>
         </label>
       </div>
-      <div class="kv" style="margin-top:4px"><span class="k">OCR 상태</span><span class="v" id="ocrStatus"><span class="badge gray">꺼짐</span></span></div>
-      <div class="kv"><span class="k">OCR 처리 횟수</span><span class="v" id="ocrCount">0</span></div>
+      <div class="kv" style="margin-top:4px"><span class="k">인식 상태</span><span class="v" id="ocrStatus"><span class="badge gray">꺼짐</span></span></div>
+      <div class="kv"><span class="k">처리 횟수</span><span class="v" id="ocrCount">0</span></div>
+      <div class="kv"><span class="k">저장 위치</span><span class="v" id="saveTarget">이 기기 (localStorage)</span></div>
       <div class="ocr-progress" id="ocrProgressWrap"><div id="ocrProgressBar"></div></div>
 
       <div class="counter-row">
         <div class="counter">
-          <div class="lab">오늘 건수 (테스트)</div>
+          <div class="lab">오늘 정산 건수</div>
           <div class="val" id="todayCount">0</div>
         </div>
         <div class="counter">
-          <div class="lab">오늘 누적 금액 (테스트)</div>
+          <div class="lab">오늘 정산 금액</div>
           <div class="val won" id="todayAmount">0원</div>
         </div>
       </div>
 
+      <div id="detectBox" class="detect-box">아직 감지된 정산이 없습니다. 배민커넥트·쿠팡이츠에서 <b>배달완료</b> 화면이 뜨면 금액을 읽어 자동으로 기록해요.</div>
       <div id="ocrText" aria-live="polite">OCR 결과 텍스트가 여기에 표시됩니다.</div>
-      <p class="hint"><b>배달완료</b>·<b>수락</b> 같은 단어와 <b>원</b> 금액이 함께 잡히면 오늘 건수와 누적 금액이 오르고 임시 장부에도 기록됩니다.</p>
+      <p class="hint">배민커넥트 <b>배달완료 + 배달 이어서 하기</b> 화면, 쿠팡이츠 <b>배달완료 + 배달료/정산금액</b> 화면을 안드로이드 콜다오의 금액 규칙(<b>배달료·배달금액·정산금액·수령액·받는금액…</b> 300원~50만원)으로 읽어 <b>1건</b>으로 기록합니다. 수락·거절 자동 추론은 하지 않아요. 같은 금액이 90초 안에 다시 읽히면 중복으로 보고 넘어갑니다.</p>
     </div>
 
     <div class="card">
@@ -273,8 +373,34 @@
     </div>
   </section>
 
-  <!-- ===================== TAB 2: 임시 장부 ===================== -->
+  <!-- ===================== TAB 2: 장부 (로컬 + Firestore) ===================== -->
   <section id="tab-ledger" class="tab-panel" hidden>
+
+    <div class="card">
+      <h2>콜다오 계정 (Firebase)</h2>
+      <div id="authSignedOut">
+        <p class="hint" style="margin-top:0">안드로이드 콜다오와 같은 이메일·비밀번호로 로그인하면 장부가 서로 이어져요. 로그인 전에도 이 기기에만 저장해 테스트할 수 있어요.</p>
+        <div class="auth-form">
+          <input id="loginEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="이메일" aria-label="이메일">
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
+        </div>
+        <div class="btn-row" style="grid-template-columns: 1.4fr 1fr; margin-bottom:6px">
+          <button id="loginBtn" class="btn btn-primary" type="button">로그인</button>
+          <button id="resetBtn" class="btn btn-ghost" type="button">비밀번호 재설정</button>
+        </div>
+        <div id="loginMsg" class="auth-msg" aria-live="polite"></div>
+      </div>
+      <div id="authSignedIn" hidden>
+        <div class="kv"><span class="k">로그인</span><span class="v" id="acctEmail">-</span></div>
+        <div class="kv"><span class="k">상태</span><span class="v" id="acctStatus"><span class="badge wait">불러오는 중…</span></span></div>
+        <div class="kv"><span class="k">마지막 동기화</span><span class="v" id="acctLastSync">-</span></div>
+        <div class="btn-row" style="grid-template-columns: 1fr 1fr; margin-top:8px; margin-bottom:0">
+          <button id="syncNowBtn" class="btn btn-secondary" type="button">지금 동기화</button>
+          <button id="logoutBtn" class="btn btn-ghost" type="button">로그아웃</button>
+        </div>
+      </div>
+    </div>
+
     <div class="card">
       <h2>합계</h2>
       <div class="summary-grid">
@@ -295,7 +421,8 @@
           <div class="val won" id="ledgerAllAmount">0원</div>
         </div>
       </div>
-      <p class="hint">이 테스트페이지의 <b>localStorage</b>에 저장됩니다. OCR로 잡힌 건과 수동 추가 건이 함께 쌓입니다.</p>
+      <div id="platformSummary" class="platform-summary"></div>
+      <p class="hint" id="ledgerHint">이 기기의 <b>localStorage</b>에 저장됩니다.</p>
     </div>
 
     <div class="card">
@@ -304,26 +431,38 @@
         <input id="manualAmount" type="text" inputmode="numeric" placeholder="금액 (예: 3500)" aria-label="금액">
         <input id="manualNote" type="text" placeholder="메모 (선택)" aria-label="메모">
       </div>
+      <div class="platform-row">
+        <select id="manualPlatform" class="platform-select" aria-label="플랫폼">
+          <option value="BAEMIN">배민</option>
+          <option value="COUPANG">쿠팡</option>
+          <option value="ETC">기타</option>
+        </select>
+      </div>
       <div class="btn-row" style="grid-template-columns: 1.4fr 1fr; margin-bottom:0">
-        <button id="manualAddBtn" class="btn btn-primary" type="button">+1건 테스트</button>
-        <button id="ledgerClearBtn" class="btn btn-danger" type="button">전체 비우기</button>
+        <button id="manualAddBtn" class="btn btn-primary" type="button">+1건 추가</button>
+        <button id="ledgerClearBtn" class="btn btn-danger" type="button">로컬 기록 비우기</button>
       </div>
     </div>
 
     <div class="card">
       <h2>기록 <span id="ledgerListCount" style="color:#64748b;font-weight:400"></span></h2>
       <div id="ledgerList" class="ledger-list"></div>
-      <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. "+1건 테스트"를 누르거나 OCR을 켜 보세요.</div>
+      <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.</div>
     </div>
   </section>
 
-  <!-- ===================== TAB 3: GPS 지도 ===================== -->
+  <!-- ===================== TAB 3: 단속카메라 GPS 지도 ===================== -->
   <section id="tab-gps" class="tab-panel" hidden>
+
     <div class="card">
-      <h2>내 위치</h2>
+      <h2>내 위치 · 속도</h2>
       <div class="btn-row" style="margin-bottom:9px">
         <button id="geoStartBtn" class="btn btn-primary" type="button">내 위치 켜기</button>
         <button id="geoStopBtn" class="btn btn-secondary" type="button" disabled>위치 끄기</button>
+      </div>
+      <div class="speed-box">
+        <div class="speed-val" id="speedBig">0</div>
+        <div class="speed-unit">km/h</div>
       </div>
       <div class="kv"><span class="k">상태</span><span class="v" id="geoStatus"><span class="badge gray">대기</span></span></div>
       <div class="kv"><span class="k">위도, 경도</span><span class="v" id="geoCoord">-</span></div>
@@ -332,15 +471,36 @@
       <div class="kv"><span class="k">마지막 갱신</span><span class="v" id="geoTime">-</span></div>
       <div class="kv"><span class="k">수신 횟수</span><span class="v" id="geoCount">0</span></div>
       <div class="kv"><span class="k">에러</span><span class="v" id="geoError">-</span></div>
+      <div class="switch-row" style="margin-top:6px">
+        <span class="switch-label">단속카메라 알림 소리<small>후면 단속카메라 150m 접근 시 삐-삐</small></span>
+        <label class="switch" aria-label="단속카메라 알림 소리">
+          <input type="checkbox" id="camSoundToggle" checked>
+          <span class="track"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>콜다오 단속카메라 (Firestore)</h2>
+      <div class="kv"><span class="k">불러오기</span><span class="v" id="camStatus"><span class="badge wait">불러오는 중…</span></span></div>
+      <div class="kv"><span class="k">데이터</span><span class="v" id="camMeta">-</span></div>
+      <div class="kv"><span class="k">알림 규칙</span><span class="v">후면 · 150m · 다가갈 때 1회</span></div>
+      <div class="btn-row" style="grid-template-columns: 1fr 1fr; margin:8px 0 0">
+        <button id="camReloadBtn" class="btn btn-secondary" type="button">카메라 다시 불러오기</button>
+        <button id="camFitBtn" class="btn btn-ghost" type="button">전체 카메라 보기</button>
+      </div>
+      <div id="nearList" class="near-list"><div class="empty-note">위치를 켜면 근처 단속카메라를 거리순으로 보여줘요.</div></div>
     </div>
 
     <div class="card">
       <h2>지도 (Leaflet · OpenStreetMap)</h2>
       <div id="map"></div>
       <div class="map-note">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
-      <p class="hint" id="mapNote">"내 위치 켜기"를 누르면 사파리가 위치 권한을 묻습니다. 허용하면 현재 위치가 파란 점으로 표시되고 이동할 때마다 갱신됩니다.</p>
+      <p class="hint" id="mapNote">"내 위치 켜기"를 누르면 사파리가 위치 권한을 묻습니다. 허용하면 현재 위치(파란 점)와 속도(km/h), 콜다오 단속카메라(빨간 점)가 지도에 표시됩니다.</p>
     </div>
   </section>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -348,7 +508,27 @@
 
   var MAX_THUMBS = 6;
   var CAPTURE_INTERVAL_MS = 2000;
-  var LEDGER_KEY = 'coldao_screen_test_ledger_v1';
+
+  // ---------------- Firebase 프로젝트 (안드로이드 콜다오 calldao-20692 와 같은 프로젝트) ----------------
+  var FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyBiPATLmkeBrV2pF4vMFszcn-xjfA5DhA8',
+    authDomain: 'calldao-20692.firebaseapp.com',
+    projectId: 'calldao-20692',
+    storageBucket: 'calldao-20692.firebasestorage.app',
+    messagingSenderId: '1001358989260'
+  };
+  var FIRESTORE_PROJECT = 'calldao-20692';
+  var FIRESTORE_API_KEY = FIREBASE_CONFIG.apiKey;
+  var FB_VERSION = '10.12.2';
+  // 안드로이드 CameraRemote.URL_TEMPLATE 과 같은 주소 — cameras/catalog 는 누구나 읽기(규칙 공개 읽기)
+  var CAMERA_DOC_URL = 'https://firestore.googleapis.com/v1/projects/' + FIRESTORE_PROJECT +
+    '/databases/(default)/documents/cameras/catalog?key=' + FIRESTORE_API_KEY;
+
+  // ---------------- localStorage 키 ----------------
+  var LOCAL_KEY = 'coldao_ios_ledger_v2';
+  var LEGACY_KEY = 'coldao_screen_test_ledger_v1';
+  var PENDING_KEY = 'coldao_ios_pending_v1';
+  var DEDUPE_KEY = 'coldao_ios_dedupe_v1';
 
   function $(id) { return document.getElementById(id); }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -371,6 +551,28 @@
   function fmtWon(n) {
     return (Math.round(n) || 0).toLocaleString('ko-KR') + '원';
   }
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function errText(err) {
+    if (!err) return '알 수 없는 오류';
+    if (typeof err === 'string') return err;
+    var code = err.code ? String(err.code).replace(/^auth\//, '') : '';
+    var msg = err.message ? String(err.message) : String(err);
+    return (code ? code + ' · ' : '') + msg;
+  }
+  function platformLabel(p) {
+    if (p === 'COUPANG') return '쿠팡';
+    if (p === 'ETC') return '기타';
+    return '배민';
+  }
+  function normalizePlatform(raw) {
+    var u = String(raw || '').toUpperCase();
+    if (u === 'COUPANG' || u === 'ETC') return u;
+    return 'BAEMIN';
+  }
 
   // ============ 공통 로그 ============
   var logEl = $('log');
@@ -389,6 +591,15 @@
     while (logEl.children.length > 300) logEl.removeChild(logEl.firstChild);
     logCountEl.textContent = '(' + logLines + ')';
     logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, ms || 3000);
   }
 
   // ============ 탭 전환 ============
@@ -415,11 +626,12 @@
         if (map) setTimeout(function () { map.invalidateSize(); }, 60);
       }).catch(function () {});
     }
-    if (name === 'ledger') renderLedger();
+    if (name === 'ledger') { renderLedger(); refreshCloudIfStale(); }
   }
   tabButtons.forEach(function (b) {
     b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
   });
+  $('acctPill').addEventListener('click', function () { switchTab('ledger'); });
 
   // ============ 기기 정보 ============
   var supported = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
@@ -434,7 +646,7 @@
     ' · DPR ' + (window.devicePixelRatio || 1) + ' · ' + window.innerWidth + '×' + window.innerHeight;
   $('ua').textContent = navigator.userAgent;
 
-  log('페이지 로드 · getDisplayMedia ' + (supported ? '지원됨' : '미지원'), supported ? 'ok' : 'err');
+  log('콜다오 iOS 웹앱 로드 · getDisplayMedia ' + (supported ? '지원됨' : '미지원'), supported ? 'ok' : 'err');
   log('UA: ' + navigator.userAgent);
   log('screen ' + window.screen.width + '×' + window.screen.height + ' · DPR ' + (window.devicePixelRatio || 1) + ' · viewport ' + window.innerWidth + '×' + window.innerHeight);
 
@@ -711,148 +923,702 @@
     stopBtn.disabled = true;
   });
 
-  // ============ 탭 2: 임시 장부 (localStorage) ============
-  var ledger = [];
-  function loadLedger() {
+  // ============================================================================
+  // 장부 (localStorage + Firestore users/{uid}/days/{yyyy-MM-dd})
+  //   안드로이드 콜다오 SyncPayload v1 과 같은 하루치 JSON 모양:
+  //   { v:1, date, day:{...}, adjust:{...}, pays:[{i,t,a,k,m,c,n,l,p}], missions:[...], revenue:[...] }
+  //   - 이 웹앱은 pays(정산 줄)만 추가/삭제하고 나머지 필드는 그대로 보존합니다.
+  // ============================================================================
+
+  var localEntries = [];     // 이 기기에만 저장된 기록 (비로그인/오프라인)
+  var pendingEntries = [];   // 로그인 상태에서 Firestore 저장 대기 중인 기록 [{uid,date,pay}]
+  var cloud = {
+    signedIn: false, uid: null, email: null, days: {},
+    lastSyncAt: 0, syncing: false, flushing: false, status: 'init', error: ''
+  };
+  var fb = null;
+  var fbPromise = null;
+
+  function normalizeLocalEntry(x) {
+    return {
+      id: String(x.id || (Date.now() + '-0-' + Math.floor(Math.random() * 9000 + 1000))),
+      date: String(x.date || dateKey(new Date(Number(x.at) || Date.now()))),
+      at: Number(x.at) || Date.now(),
+      amount: Math.max(0, Math.round(Number(x.amount) || 0)),
+      kind: (x.kind === 'DEFAULT' || x.kind === 'MANUAL') ? x.kind : 'AUTO',
+      memo: String(x.memo || '').slice(0, 40),
+      count: Math.max(1, Math.min(20, Number(x.count) || 1)),
+      accepts: Math.max(0, Number(x.accepts) || 1),
+      linkAt: Number(x.linkAt) || 0,
+      platform: normalizePlatform(x.platform),
+      origin: 'local'
+    };
+  }
+
+  function loadLocal() {
     try {
-      var raw = localStorage.getItem(LEDGER_KEY);
-      var parsed = raw ? JSON.parse(raw) : [];
-      ledger = Array.isArray(parsed) ? parsed.filter(function (x) { return x && typeof x === 'object'; }) : [];
+      var raw = localStorage.getItem(LOCAL_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      localEntries = Array.isArray(arr)
+        ? arr.filter(function (x) { return x && typeof x === 'object'; }).map(normalizeLocalEntry)
+        : [];
     } catch (e) {
-      ledger = [];
+      localEntries = [];
     }
   }
-  function saveLedger() {
+  function saveLocal() {
     try {
-      localStorage.setItem(LEDGER_KEY, JSON.stringify(ledger));
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(localEntries));
     } catch (e) {
       log('localStorage 저장 실패: ' + (e && e.message), 'err');
     }
   }
-  function addLedgerEntry(amount, source, note) {
-    var now = Date.now();
-    var entry = {
-      id: now + '-' + Math.floor(Math.random() * 1000),
-      ts: now,
-      date: dateKey(new Date(now)),
-      amount: Math.max(0, Math.round(Number(amount) || 0)),
-      source: source || '수동',
-      note: note || ''
-    };
-    ledger.unshift(entry);
-    if (ledger.length > 500) ledger.length = 500;
-    saveLedger();
-    renderLedger();
-    return entry;
-  }
-  function deleteLedgerEntry(id) {
-    ledger = ledger.filter(function (e) { return e.id !== id; });
-    saveLedger();
-    renderLedger();
-  }
-  function clearLedger() {
-    ledger = [];
-    saveLedger();
-    renderLedger();
-  }
-  function ledgerTotals() {
-    var today = dateKey();
-    var t = { todayCount: 0, todayAmount: 0, allCount: 0, allAmount: 0 };
-    ledger.forEach(function (e) {
-      var amt = Number(e.amount) || 0;
-      t.allCount++;
-      t.allAmount += amt;
-      if (e.date === today) {
-        t.todayCount++;
-        t.todayAmount += amt;
-      }
-    });
-    return t;
-  }
-  function renderLedger() {
-    var t = ledgerTotals();
-    $('todayCount').textContent = String(t.todayCount);
-    $('todayAmount').textContent = fmtWon(t.todayAmount);
-    $('ledgerTodayCount').textContent = String(t.todayCount);
-    $('ledgerTodayAmount').textContent = fmtWon(t.todayAmount);
-    $('ledgerAllCount').textContent = String(t.allCount);
-    $('ledgerAllAmount').textContent = fmtWon(t.allAmount);
-    $('ledgerListCount').textContent = '(' + t.allCount + '건)';
 
-    var list = $('ledgerList');
-    list.textContent = '';
-    if (ledger.length === 0) {
+  // 이전 테스트 페이지(v1) 기록을 새 모양으로 옮깁니다. (한 번만)
+  function migrateLegacy() {
+    try {
+      if (localStorage.getItem(LOCAL_KEY)) return;
+      var raw = localStorage.getItem(LEGACY_KEY);
+      if (!raw) return;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr) || !arr.length) return;
+      var out = [];
+      arr.forEach(function (x) {
+        if (!x || typeof x !== 'object') return;
+        var ts = Number(x.ts) || Date.now();
+        out.push(normalizeLocalEntry({
+          id: String(x.id || (ts + '-0-' + Math.floor(Math.random() * 9000 + 1000))),
+          date: String(x.date || dateKey(new Date(ts))),
+          at: ts,
+          amount: Math.max(0, Math.round(Number(x.amount) || 0)),
+          kind: x.source === 'OCR' ? 'AUTO' : 'MANUAL',
+          memo: String(x.note || '').slice(0, 40),
+          count: 1,
+          accepts: 1,
+          platform: 'BAEMIN'
+        }));
+      });
+      if (out.length) {
+        localEntries = out.sort(function (a, b) { return b.at - a.at; });
+        saveLocal();
+        log('이전 테스트 장부 ' + out.length + '건을 새 형식(로컬)으로 옮겼어요', 'info');
+      }
+    } catch (e) {}
+  }
+
+  function loadPending() {
+    try {
+      var raw = localStorage.getItem(PENDING_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      pendingEntries = Array.isArray(arr) ? arr.filter(function (p) {
+        return p && typeof p === 'object' && p.pay && typeof p.pay === 'object';
+      }) : [];
+    } catch (e) {
+      pendingEntries = [];
+    }
+  }
+  function savePending() {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingEntries)); } catch (e) {}
+  }
+
+  // ---- 안드로이드 PayEntry <-> 웹 장부 항목 ----
+  function entryFromPay(date, p, idx, origin) {
+    return {
+      id: String(p.i || (date + '-p' + idx)),
+      date: date,
+      at: Number(p.t) || 0,
+      amount: Math.max(0, Number(p.a) || 0),
+      kind: String(p.k || 'AUTO'),
+      memo: String(p.m || ''),
+      count: Math.max(1, Math.min(20, Number(p.c) || 1)),
+      accepts: Number(p.n) || 0,
+      linkAt: Number(p.l) || 0,
+      platform: normalizePlatform(p.p),
+      origin: origin
+    };
+  }
+  function payFromEntry(e) {
+    var pay = {
+      i: e.id,
+      t: e.at,
+      a: e.amount,
+      k: e.kind,
+      m: String(e.memo || '').slice(0, 40),
+      c: e.count,
+      n: e.accepts,
+      l: e.linkAt || 0
+    };
+    if (e.platform !== 'BAEMIN') pay.p = e.platform;
+    return pay;
+  }
+  function deliveryCountOf(e) {
+    if (e.kind === 'AUTO' || e.kind === 'DEFAULT') return 1;
+    return Math.max(1, Number(e.count) || 1);
+  }
+
+  function cloudEntries() {
+    var out = [];
+    if (!cloud.signedIn) return out;
+    Object.keys(cloud.days).forEach(function (date) {
+      var d = cloud.days[date];
+      var pays = d && d.json && Array.isArray(d.json.pays) ? d.json.pays : [];
+      pays.forEach(function (p, idx) {
+        if (!p || typeof p !== 'object') return;
+        out.push(entryFromPay(date, p, idx, 'cloud'));
+      });
+    });
+    return out;
+  }
+
+  function allEntries() {
+    var list = cloudEntries();
+    var cloudIds = {};
+    list.forEach(function (e) { cloudIds[e.date + '|' + e.id] = true; });
+    pendingEntries.forEach(function (p) {
+      if (p.uid !== cloud.uid) return;
+      if (cloudIds[p.date + '|' + p.pay.i]) return;
+      list.push(entryFromPay(p.date, p.pay, 0, 'pending'));
+    });
+    localEntries.forEach(function (e) { list.push(e); });
+    list.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    return list;
+  }
+
+  function summary() {
+    var today = dateKey();
+    var s = {
+      todayCount: 0, todayAmount: 0, allCount: 0, allAmount: 0,
+      p: {
+        BAEMIN: { count: 0, amount: 0 },
+        COUPANG: { count: 0, amount: 0 },
+        ETC: { count: 0, amount: 0 }
+      }
+    };
+    allEntries().forEach(function (e) {
+      var c = deliveryCountOf(e);
+      var a = Math.max(0, Number(e.amount) || 0);
+      s.allCount += c; s.allAmount += a;
+      var pk = normalizePlatform(e.platform);
+      s.p[pk].count += c; s.p[pk].amount += a;
+      if (e.date === today) { s.todayCount += c; s.todayAmount += a; }
+    });
+    return s;
+  }
+
+  function shortUid() {
+    if (!cloud.uid) return '-';
+    return cloud.uid.slice(0, 4) + '…' + cloud.uid.slice(-3);
+  }
+
+  function renderLedger() {
+    var s = summary();
+    $('todayCount').textContent = String(s.todayCount);
+    $('todayAmount').textContent = fmtWon(s.todayAmount);
+    $('ledgerTodayCount').textContent = String(s.todayCount);
+    $('ledgerTodayAmount').textContent = fmtWon(s.todayAmount);
+    $('ledgerAllCount').textContent = String(s.allCount);
+    $('ledgerAllAmount').textContent = fmtWon(s.allAmount);
+
+    $('platformSummary').textContent = '';
+    [['BAEMIN', '배민'], ['COUPANG', '쿠팡'], ['ETC', '기타']].forEach(function (pair) {
+      var p = s.p[pair[0]];
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = pair[1] + ' ' + p.count + '건 · ' + fmtWon(p.amount);
+      $('platformSummary').appendChild(chip);
+    });
+
+    $('saveTarget').textContent = cloud.signedIn
+      ? ('Firebase 계정 · ' + (cloud.email || shortUid()))
+      : '이 기기 (localStorage)';
+    $('ledgerHint').textContent = cloud.signedIn
+      ? ('Firestore users/' + shortUid() + '/days/{날짜} 에 안드로이드 콜다오와 같은 형식(json · pays)으로 저장됩니다. 새 정산 건은 자동으로 계정에 저장돼요.')
+      : '지금은 이 기기(localStorage)에만 저장됩니다. 위에서 로그인하면 안드로이드 콜다오와 장부가 이어져요.';
+
+    var list = allEntries();
+    $('ledgerListCount').textContent = '(' + list.length + '건)';
+    var listEl = $('ledgerList');
+    listEl.textContent = '';
+    if (!list.length) {
       $('ledgerEmpty').style.display = '';
       return;
     }
     $('ledgerEmpty').style.display = 'none';
-    ledger.forEach(function (e) {
-      var row = document.createElement('div');
-      row.className = 'ledger-item';
+    list.forEach(function (e) { listEl.appendChild(renderLedgerRow(e)); });
+  }
 
-      var main = document.createElement('div');
-      main.className = 'l-main';
+  function renderLedgerRow(e) {
+    var row = document.createElement('div');
+    row.className = 'ledger-item';
+    var main = document.createElement('div');
+    main.className = 'l-main';
+    var top = document.createElement('div');
+    top.className = 'l-top';
 
-      var top = document.createElement('div');
-      top.className = 'l-top';
-      var src = document.createElement('span');
-      src.className = 'badge ' + (e.source === 'OCR' ? 'blue' : 'gray');
-      src.textContent = e.source || '수동';
-      var time = document.createElement('span');
-      time.className = 'l-time';
-      time.textContent = fmtDateTime(e.ts);
-      top.appendChild(src);
-      top.appendChild(time);
-      main.appendChild(top);
+    var pbadge = document.createElement('span');
+    pbadge.className = 'badge ' + (e.platform === 'COUPANG' ? 'ok' : (e.platform === 'ETC' ? 'gray' : 'blue'));
+    pbadge.textContent = platformLabel(e.platform);
+    top.appendChild(pbadge);
 
-      if (e.note) {
-        var note = document.createElement('div');
-        note.className = 'l-note';
-        note.textContent = e.note;
-        main.appendChild(note);
+    var sbadge = document.createElement('span');
+    sbadge.className = 'badge ' + (e.kind === 'AUTO' ? 'ok' : 'gray');
+    sbadge.textContent = e.kind === 'AUTO' ? '자동' : (e.kind === 'DEFAULT' ? '기본' : '수동');
+    top.appendChild(sbadge);
+
+    var obadge = document.createElement('span');
+    obadge.className = 'badge ' + (e.origin === 'cloud' ? 'blue' : (e.origin === 'pending' ? 'wait' : 'gray'));
+    obadge.textContent = e.origin === 'cloud' ? '☁️ 계정' : (e.origin === 'pending' ? '⏳ 저장 대기' : '📱 로컬');
+    top.appendChild(obadge);
+
+    var time = document.createElement('span');
+    time.className = 'l-time';
+    time.textContent = fmtDateTime(e.at);
+    top.appendChild(time);
+    main.appendChild(top);
+
+    if (e.memo) {
+      var note = document.createElement('div');
+      note.className = 'l-note';
+      note.textContent = e.memo;
+      main.appendChild(note);
+    }
+
+    var amt = document.createElement('div');
+    amt.className = 'l-amt';
+    var cnt = deliveryCountOf(e);
+    amt.textContent = fmtWon(e.amount) + (cnt > 1 ? ' · ' + cnt + '건' : '');
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del';
+    del.setAttribute('aria-label', '삭제');
+    del.textContent = '✕';
+    del.addEventListener('click', function () {
+      if (window.confirm && !window.confirm(fmtWon(e.amount) + ' 기록을 지울까요?')) return;
+      deleteEntry(e);
+    });
+
+    row.appendChild(main);
+    row.appendChild(amt);
+    row.appendChild(del);
+    return row;
+  }
+
+  function mergePayIntoCache(date, pay) {
+    var d = cloud.days[date];
+    if (!d) {
+      d = { updatedAt: 0, json: { v: 1, date: date, pays: [] } };
+      cloud.days[date] = d;
+    }
+    if (!d.json || typeof d.json !== 'object') d.json = { v: 1, date: date, pays: [] };
+    if (!Array.isArray(d.json.pays)) d.json.pays = [];
+    var exists = d.json.pays.some(function (p) { return p && p.i === pay.i; });
+    if (!exists) d.json.pays.push(pay);
+    d.updatedAt = Date.now();
+  }
+
+  // 정산 1건 저장: 로그인 상태면 Firestore 대기열 → 즉시 올리기(실패하면 대기열에 남아 나중에 재시도), 아니면 localStorage
+  function addSettlement(opts) {
+    var now = Date.now();
+    var date = dateKey(new Date(now));
+    var count = Math.max(1, Math.min(20, Math.round(Number(opts.count) || 1)));
+    var entry = {
+      id: String(now + '-0-' + (1000 + Math.floor(Math.random() * 9000))),
+      date: date,
+      at: now,
+      amount: Math.max(0, Math.round(Number(opts.amount) || 0)),
+      kind: (opts.kind === 'MANUAL' || opts.kind === 'DEFAULT') ? opts.kind : 'AUTO',
+      memo: String(opts.memo || '').trim().slice(0, 40),
+      count: count,
+      accepts: count,
+      linkAt: 0,
+      platform: normalizePlatform(opts.platform)
+    };
+    if (cloud.signedIn && fb) {
+      pendingEntries.push({ uid: cloud.uid, date: date, pay: payFromEntry(entry) });
+      savePending();
+      flushPending();
+    } else {
+      localEntries.unshift(normalizeLocalEntry(entry));
+      if (localEntries.length > 1000) localEntries.length = 1000;
+      saveLocal();
+      log('📱 이 기기에 저장 · ' + fmtWon(entry.amount) + ' · ' + platformLabel(entry.platform), 'ok');
+    }
+    renderLedger();
+    return entry;
+  }
+
+  function deleteEntry(entry) {
+    if (entry.origin === 'local') {
+      localEntries = localEntries.filter(function (e) { return e.id !== entry.id; });
+      saveLocal();
+      renderLedger();
+      log('📱 로컬 기록 삭제 · ' + fmtWon(entry.amount), 'warn');
+      return;
+    }
+    if (entry.origin === 'pending') {
+      pendingEntries = pendingEntries.filter(function (p) {
+        return !(p.uid === cloud.uid && p.date === entry.date && p.pay.i === entry.id);
+      });
+      savePending();
+      renderLedger();
+      log('⏳ 저장 대기 기록 삭제 · ' + fmtWon(entry.amount), 'warn');
+      return;
+    }
+    if (!cloud.signedIn || !fb) return;
+    deleteCloudPay(entry.date, entry.id).then(function () {
+      var d = cloud.days[entry.date];
+      if (d && d.json && Array.isArray(d.json.pays)) {
+        d.json.pays = d.json.pays.filter(function (p) { return p && p.i !== entry.id; });
       }
-
-      var amt = document.createElement('div');
-      amt.className = 'l-amt';
-      amt.textContent = fmtWon(e.amount);
-
-      var del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'del';
-      del.setAttribute('aria-label', '삭제');
-      del.textContent = '✕';
-      del.addEventListener('click', function () { deleteLedgerEntry(e.id); });
-
-      row.appendChild(main);
-      row.appendChild(amt);
-      row.appendChild(del);
-      list.appendChild(row);
+      renderLedger();
+      log('☁️ Firestore 기록 삭제 · ' + fmtWon(entry.amount), 'warn');
+    }).catch(function (err) {
+      log('☁️ 삭제 실패 · ' + errText(err), 'err');
+      toast('삭제하지 못했어요 · ' + errText(err));
     });
   }
+
+  // ============ Firebase Auth + Firestore ============
+
+  function ensureFirebase() {
+    if (fb) return Promise.resolve(fb);
+    if (fbPromise) return fbPromise;
+    fbPromise = Promise.all([
+      import('https://www.gstatic.com/firebasejs/' + FB_VERSION + '/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/' + FB_VERSION + '/firebase-auth.js'),
+      import('https://www.gstatic.com/firebasejs/' + FB_VERSION + '/firebase-firestore.js')
+    ]).then(function (mods) {
+      var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+      var app = appMod.initializeApp(FIREBASE_CONFIG);
+      var auth = authMod.getAuth(app);
+      var db = fsMod.getFirestore(app);
+      fb = { app: app, auth: auth, db: db, authMod: authMod, fsMod: fsMod };
+      authMod.onAuthStateChanged(auth, function (user) { onAuthUser(user); });
+      return fb;
+    }).catch(function (err) {
+      fbPromise = null;
+      cloud.status = 'error';
+      cloud.error = errText(err);
+      log('Firebase 로드 실패 · ' + cloud.error, 'err');
+      updateAuthUI();
+      throw err;
+    });
+    return fbPromise;
+  }
+
+  function onAuthUser(user) {
+    if (user) {
+      cloud.signedIn = true;
+      cloud.uid = user.uid;
+      cloud.email = user.email || '';
+      cloud.status = 'loading';
+      cloud.error = '';
+      cloud.days = {};
+      log('☁️ Firebase 로그인됨 · ' + (cloud.email || '(이메일 없음)'), 'ok');
+      updateAuthUI();
+      renderLedger();
+      loadCloudDays().then(function () {
+        return flushPending();
+      }).catch(function (err) {
+        cloud.status = 'error';
+        cloud.error = errText(err);
+        log('☁️ 장부 불러오기 실패 · ' + cloud.error, 'err');
+        updateAuthUI();
+        renderLedger();
+      });
+    } else {
+      if (cloud.signedIn) log('☁️ 로그아웃됨 · 이제 이 기기에만 저장합니다', 'warn');
+      cloud.signedIn = false; cloud.uid = null; cloud.email = null; cloud.days = {};
+      cloud.status = 'signedout'; cloud.error = ''; cloud.syncing = false;
+      updateAuthUI();
+      renderLedger();
+    }
+  }
+
+  function loadCloudDays() {
+    if (!cloud.signedIn || !fb) return Promise.resolve();
+    var fsMod = fb.fsMod;
+    cloud.syncing = true;
+    cloud.status = 'loading';
+    updateAuthUI();
+    return fsMod.getDocs(fsMod.collection(fb.db, 'users', cloud.uid, 'days')).then(function (snap) {
+      var days = {};
+      snap.forEach(function (d) {
+        var data = d.data() || {};
+        var json = null;
+        if (typeof data.json === 'string') {
+          try { json = JSON.parse(data.json); } catch (e) { json = null; }
+        } else if (data.json && typeof data.json === 'object') {
+          json = data.json;
+        }
+        if (!json || typeof json !== 'object') json = { v: 1, date: d.id, pays: [] };
+        days[d.id] = { updatedAt: Number(data.updatedAt) || 0, json: json };
+      });
+      cloud.days = days;
+      cloud.lastSyncAt = Date.now();
+      cloud.status = 'ready';
+      cloud.error = '';
+      cloud.syncing = false;
+      log('☁️ Firestore 장부 불러옴 · ' + Object.keys(days).length + '일 · ' + cloudEntries().length + '건', 'ok');
+      updateAuthUI();
+      renderLedger();
+    }).catch(function (err) {
+      cloud.syncing = false;
+      cloud.status = 'error';
+      cloud.error = errText(err);
+      updateAuthUI();
+      throw err;
+    });
+  }
+
+  // 하루치 문서를 읽고(없으면 새로) pays 한 줄만 더해 다시 씁니다. 나머지 필드(day·adjust·hourly·missions·revenue)는 그대로 보존.
+  function pushPayToCloud(date, pay) {
+    var fsMod = fb.fsMod;
+    var dayRef = fsMod.doc(fb.db, 'users', cloud.uid, 'days', date);
+    var headRef = fsMod.doc(fb.db, 'users', cloud.uid);
+    return fsMod.runTransaction(fb.db, function (tx) {
+      return tx.get(dayRef).then(function (daySnap) {
+        return tx.get(headRef).then(function (headSnap) {
+          var obj = null;
+          if (daySnap.exists()) {
+            var raw = daySnap.data().json;
+            if (typeof raw === 'string') {
+              try { obj = JSON.parse(raw); } catch (e) { obj = null; }
+            } else if (raw && typeof raw === 'object') {
+              obj = raw;
+            }
+          }
+          if (!obj || typeof obj !== 'object') obj = { v: 1, date: date, pays: [] };
+          if (!obj.date) obj.date = date;
+          if (!Array.isArray(obj.pays)) obj.pays = [];
+          var dup = false;
+          for (var i = 0; i < obj.pays.length; i++) {
+            if (obj.pays[i] && obj.pays[i].i === pay.i) { dup = true; break; }
+          }
+          if (!dup) obj.pays.push(pay);
+          var now = Date.now();
+          var prevDayAt = daySnap.exists() ? (Number(daySnap.data().updatedAt) || 0) : 0;
+          var dayAt = Math.max(now, prevDayAt + 1);
+          var prevHead = headSnap.exists() ? (Number(headSnap.data().daysUpdatedAt) || 0) : 0;
+          var headAt = Math.max(dayAt, prevHead + 1);
+          tx.set(dayRef, { updatedAt: Math.round(dayAt), json: JSON.stringify(obj) });
+          tx.set(headRef, { daysUpdatedAt: Math.round(headAt), updatedAt: Math.round(now), schema: 1 }, { merge: true });
+        });
+      });
+    });
+  }
+
+  function deleteCloudPay(date, payId) {
+    var fsMod = fb.fsMod;
+    var dayRef = fsMod.doc(fb.db, 'users', cloud.uid, 'days', date);
+    var headRef = fsMod.doc(fb.db, 'users', cloud.uid);
+    return fsMod.runTransaction(fb.db, function (tx) {
+      return tx.get(dayRef).then(function (daySnap) {
+        return tx.get(headRef).then(function (headSnap) {
+          if (!daySnap.exists()) throw new Error('그 날짜 장부 문서가 없어요');
+          var obj = null;
+          var raw = daySnap.data().json;
+          if (typeof raw === 'string') { try { obj = JSON.parse(raw); } catch (e) { obj = null; } }
+          else if (raw && typeof raw === 'object') obj = raw;
+          if (!obj || typeof obj !== 'object') throw new Error('장부 문서를 읽을 수 없어요');
+          if (!Array.isArray(obj.pays)) obj.pays = [];
+          obj.pays = obj.pays.filter(function (p) { return !(p && p.i === payId); });
+          var now = Date.now();
+          var prevDayAt = Number(daySnap.data().updatedAt) || 0;
+          var dayAt = Math.max(now, prevDayAt + 1);
+          var prevHead = headSnap.exists() ? (Number(headSnap.data().daysUpdatedAt) || 0) : 0;
+          var headAt = Math.max(dayAt, prevHead + 1);
+          tx.set(dayRef, { updatedAt: Math.round(dayAt), json: JSON.stringify(obj) });
+          tx.set(headRef, { daysUpdatedAt: Math.round(headAt), updatedAt: Math.round(now), schema: 1 }, { merge: true });
+        });
+      });
+    });
+  }
+
+  function flushPending() {
+    if (!cloud.signedIn || !fb || cloud.flushing) return Promise.resolve();
+    var mine = pendingEntries.filter(function (p) { return p.uid === cloud.uid; });
+    if (!mine.length) return Promise.resolve();
+    cloud.flushing = true;
+    updateAuthUI();
+    var failed = false;
+    var chain = Promise.resolve();
+    mine.forEach(function (item) {
+      chain = chain.then(function () {
+        if (failed) return;
+        return pushPayToCloud(item.date, item.pay).then(function () {
+          pendingEntries = pendingEntries.filter(function (x) { return x !== item; });
+          savePending();
+          mergePayIntoCache(item.date, item.pay);
+          cloud.error = '';
+          cloud.status = 'ready';
+          log('☁️ Firestore 저장 완료 · ' + fmtWon(item.pay.a) + ' · ' + item.date, 'ok');
+        }).catch(function (err) {
+          failed = true;
+          cloud.error = errText(err);
+          log('☁️ 저장 실패 — 기기에 대기 중 · 연결되면 다시 시도 · ' + cloud.error, 'warn');
+        });
+      });
+    });
+    return chain.then(function () {
+      cloud.flushing = false;
+      updateAuthUI();
+      renderLedger();
+    });
+  }
+
+  var lastLedgerRefreshAt = 0;
+  function refreshCloudIfStale() {
+    if (!cloud.signedIn || !fb) return;
+    if (Date.now() - lastLedgerRefreshAt < 30000) return;
+    lastLedgerRefreshAt = Date.now();
+    flushPending().then(function () {
+      if (cloud.syncing) return;
+      return loadCloudDays();
+    }).catch(function (err) {
+      log('☁️ 동기화 실패 · ' + errText(err), 'err');
+    });
+  }
+
+  function setLoginMsg(text, ok) {
+    var el = $('loginMsg');
+    el.textContent = text || '';
+    el.className = 'auth-msg' + (ok ? ' ok' : '');
+  }
+
+  function fbAuthMessage(err) {
+    var s = String((err && err.code) || '') + ' ' + String((err && err.message) || err || '');
+    if (s.indexOf('invalid-email') >= 0 || s.indexOf('INVALID_EMAIL') >= 0) return '이메일 형식이 맞지 않아요';
+    if (s.indexOf('invalid-credential') >= 0 || s.indexOf('INVALID_LOGIN_CREDENTIALS') >= 0 ||
+        s.indexOf('wrong-password') >= 0 || s.indexOf('user-not-found') >= 0) return '이메일 또는 비밀번호가 맞지 않아요';
+    if (s.indexOf('too-many-requests') >= 0 || s.indexOf('TOO_MANY') >= 0) return '시도가 너무 많아요. 잠시 뒤에 다시 해 주세요';
+    if (s.indexOf('operation-not-allowed') >= 0 || s.indexOf('OPERATION_NOT_ALLOWED') >= 0) return '이메일 로그인이 꺼져 있어요 (Firebase 콘솔 설정 확인)';
+    if (s.indexOf('network') >= 0 || s.indexOf('NETWORK') >= 0) return '인터넷 연결을 확인해 주세요';
+    if (s.indexOf('api-key') >= 0 || s.indexOf('API key') >= 0) return 'Firebase API 키 오류 · ' + String((err && err.message) || '').slice(0, 70);
+    if (s.indexOf('unauthorized-continue-uri') >= 0) return '허용되지 않은 도메인이에요 (Firebase 승인된 도메인 확인)';
+    return '로그인하지 못했어요 (' + String((err && (err.code || err.message)) || '알 수 없음').slice(0, 60) + ')';
+  }
+
+  function updateAuthUI() {
+    var pill = $('acctPill');
+    pill.classList.remove('on', 'err');
+    var signedOut = $('authSignedOut'), signedIn = $('authSignedIn');
+    if (cloud.signedIn) {
+      signedOut.hidden = true;
+      signedIn.hidden = false;
+      $('acctEmail').textContent = cloud.email || '(이메일 없음)';
+      $('acctLastSync').textContent = cloud.lastSyncAt ? fmtDateTime(cloud.lastSyncAt) : '-';
+      var st = $('acctStatus');
+      if (cloud.syncing || cloud.flushing) st.innerHTML = '<span class="badge wait">동기화 중…</span>';
+      else if (cloud.status === 'error') st.innerHTML = '<span class="badge no">오류: ' + escHtml(cloud.error || '') + '</span>';
+      else st.innerHTML = '<span class="badge ok">연결됨</span>';
+      pill.classList.add('on');
+      pill.textContent = '☁️ ' + (cloud.email || '계정 연결됨');
+    } else {
+      signedOut.hidden = false;
+      signedIn.hidden = true;
+      if (cloud.status === 'error') {
+        pill.classList.add('err');
+        pill.textContent = '☁️ 계정 오류 · 로컬';
+      } else if (cloud.status === 'init') {
+        pill.textContent = '☁️ 연결 중…';
+      } else {
+        pill.textContent = '📱 로컬 모드 · 로그인';
+      }
+    }
+  }
+
+  $('loginBtn').addEventListener('click', function () {
+    var email = ($('loginEmail').value || '').trim();
+    var pw = $('loginPassword').value || '';
+    if (!email || !pw) { setLoginMsg('이메일과 비밀번호를 모두 넣어 주세요', false); return; }
+    setLoginMsg('로그인 중…', true);
+    $('loginBtn').disabled = true;
+    ensureFirebase().then(function (f) {
+      return f.authMod.signInWithEmailAndPassword(f.auth, email, pw);
+    }).then(function () {
+      $('loginPassword').value = '';
+      setLoginMsg('로그인 성공', true);
+    }).catch(function (err) {
+      setLoginMsg(fbAuthMessage(err), false);
+    }).then(function () {
+      $('loginBtn').disabled = false;
+    });
+  });
+
+  $('loginPassword').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') $('loginBtn').click();
+  });
+
+  $('resetBtn').addEventListener('click', function () {
+    var email = ($('loginEmail').value || '').trim();
+    if (!email) { setLoginMsg('이메일을 먼저 넣어 주세요', false); return; }
+    setLoginMsg('재설정 메일 보내는 중…', true);
+    ensureFirebase().then(function (f) {
+      return f.authMod.sendPasswordResetEmail(f.auth, email);
+    }).then(function () {
+      setLoginMsg('비밀번호 재설정 메일을 보냈어요 · ' + email, true);
+    }).catch(function (err) {
+      setLoginMsg(fbAuthMessage(err), false);
+    });
+  });
+
+  $('logoutBtn').addEventListener('click', function () {
+    if (!fb) { updateAuthUI(); return; }
+    fb.authMod.signOut(fb.auth).catch(function (err) {
+      log('로그아웃 실패 · ' + errText(err), 'err');
+    });
+  });
+
+  $('syncNowBtn').addEventListener('click', function () {
+    if (!cloud.signedIn) return;
+    var btn = $('syncNowBtn');
+    btn.disabled = true;
+    flushPending().then(function () {
+      return loadCloudDays();
+    }).then(function () {
+      toast('☁️ 동기화 완료');
+    }).catch(function (err) {
+      log('☁️ 동기화 실패 · ' + errText(err), 'err');
+      toast('동기화 실패 · ' + errText(err));
+    }).then(function () {
+      btn.disabled = false;
+    });
+  });
 
   $('manualAddBtn').addEventListener('click', function () {
     var amtInput = $('manualAmount');
     var noteInput = $('manualNote');
     var raw = (amtInput.value || '').replace(/[^0-9]/g, '');
     var amt = raw ? parseInt(raw, 10) : 0;
+    if (!amt || amt < 1) { toast('금액을 숫자로 넣어 주세요', 1800); return; }
     var note = (noteInput.value || '').trim();
-    var entry = addLedgerEntry(amt, '수동', note || '수동 테스트 추가');
-    log('수동 장부 추가 · ' + fmtWon(entry.amount) + (note ? ' · ' + note : ''), 'ok');
+    var platform = $('manualPlatform').value;
+    var entry = addSettlement({ amount: amt, platform: platform, kind: 'MANUAL', memo: note || '수동 추가', count: 1 });
+    log('수동 장부 추가 · ' + fmtWon(entry.amount) + ' · ' + platformLabel(platform) + (note ? ' · ' + note : ''), 'ok');
     amtInput.value = '';
     noteInput.value = '';
   });
 
   $('ledgerClearBtn').addEventListener('click', function () {
-    if (ledger.length === 0) { log('장부가 이미 비어 있습니다.', 'info'); return; }
-    if (window.confirm) {
-      var ok = window.confirm('임시 장부 기록 ' + ledger.length + '건을 모두 지울까요?');
-      if (!ok) return;
+    if (!localEntries.length) {
+      log('이 기기에만 저장된 로컬 기록이 없습니다. (계정 장부는 Firestore에 있어요)', 'info');
+      return;
     }
-    clearLedger();
-    log('임시 장부 전체 비움', 'warn');
+    if (window.confirm) {
+      if (!window.confirm('이 기기에만 저장된 로컬 기록 ' + localEntries.length + '건을 지울까요? (Firestore 계정 장부는 그대로예요)')) return;
+    }
+    localEntries = [];
+    saveLocal();
+    renderLedger();
+    log('📱 이 기기 로컬 기록 전체 비움', 'warn');
   });
 
-  // ============ OCR (Tesseract.js, 켤 때만 로드) ============
+  // ============================================================================
+  // OCR (Tesseract.js) + 정산 자동 인식 파싱
+  //   파싱 규칙은 안드로이드 콜다오 v1.53 FeeParser.kt · JudgeCore.kt 를 그대로 옮겼습니다.
+  // ============================================================================
   var ocrToggle = $('ocrToggle');
   var ocrEnabled = false;
   var ocrWorker = null;
@@ -860,16 +1626,20 @@
   var ocrCount = 0;
   var ocrInitPromise = null;
   var lastOcrText = '';
-  var lastCounted = { sig: '', ts: 0 };
 
   function setOcrStatusBadge(text, kind) {
-    $('ocrStatus').innerHTML = '<span class="badge ' + kind + '">' + text + '</span>';
+    $('ocrStatus').innerHTML = '<span class="badge ' + kind + '">' + escHtml(text) + '</span>';
   }
   function setOcrProgress(pct) {
     var wrap = $('ocrProgressWrap');
     if (pct === null) { wrap.style.display = 'none'; return; }
     wrap.style.display = 'block';
     $('ocrProgressBar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  }
+  function setDetectBox(text, hit) {
+    var el = $('detectBox');
+    el.className = 'detect-box' + (hit ? ' hit' : '');
+    el.textContent = text;
   }
 
   function loadScript(src) {
@@ -936,29 +1706,203 @@
   ocrToggle.addEventListener('change', function () {
     if (ocrToggle.checked) {
       ocrEnabled = true;
-      log('OCR 글자읽기 켜짐');
+      log('정산 자동 인식 켜짐');
       initOcr().then(function () {
-        log('OCR 준비됨 · 다음 캡처부터 글자를 읽습니다', 'ok');
+        log('OCR 준비됨 · 다음 캡처부터 배달완료·금액을 읽습니다', 'ok');
       }).catch(function () {});
     } else {
       ocrEnabled = false;
       setOcrStatusBadge(ocrWorker ? '꺼짐 (대기)' : '꺼짐', 'gray');
-      log('OCR 글자읽기 꺼짐');
+      log('정산 자동 인식 꺼짐');
     }
   });
 
-  var COMPLETE_RE = /(배달\s*완료|배달완료|수락\s*완료|수락|픽업\s*완료|운행\s*완료)/;
-  var AMOUNT_RE = /([0-9]{1,3}(?:[,\s][0-9]{3})+|[0-9]{3,6})\s*원/g;
+  // ---- 화면 글자 비교용: 소문자 · 공백/가운데점 제거 (JudgeText.flatten 과 같음) ----
+  function compactText(raw) {
+    return String(raw == null ? '' : raw).toLowerCase().replace(/[\s·]/g, '');
+  }
 
-  function extractAmounts(text) {
-    var out = [];
-    var m;
-    AMOUNT_RE.lastIndex = 0;
-    while ((m = AMOUNT_RE.exec(text)) !== null) {
-      var v = parseInt(m[1].replace(/[^0-9]/g, ''), 10);
-      if (v > 0 && v < 1000000) out.push(v);
+  var FEE_MIN = 300;          // FeeParser.MIN_FEE
+  var FEE_MAX = 500000;       // FeeParser.MAX_FEE
+  var LABEL_WINDOW = 18;      // FeeParser.LABEL_WINDOW
+  var FEE_LABELS = ['배달료', '배달금액', '배달비', '배달수수료', '수령액', '받는금액', '이번배달금액', '정산금액', '배달수익'];
+  var COMPLETION_FEE_LABELS = ['배달완료', '금액'];
+  var HISTORY_MARKERS = ['마이페이지', '배달내역', '완료내역', '정산내역', '운행기록', '배달목록', '와이오'];
+  var COMPLETION_DEDUPE_MS = 90000;   // Judge.COMPLETION_DEDUPE_MS
+  var DEDUPE_TTL_MS = 5 * 60 * 1000;
+
+  function feeNumber(raw) {
+    if (raw == null) return null;
+    var digits = String(raw).replace(/[^0-9]/g, '');
+    if (!digits || digits.length > 7) return null;
+    var v = parseInt(digits, 10);
+    if (!isFinite(v) || v < FEE_MIN || v > FEE_MAX) return null;
+    return v;
+  }
+  function firstWon(str) {
+    var re = /(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원/;
+    var m = re.exec(str);
+    return m ? feeNumber(m[1]) : null;
+  }
+  function lastWon(str) {
+    var re = /(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원/g;
+    var m, last = null;
+    while ((m = re.exec(str)) !== null) last = m;
+    return last ? feeNumber(last[1]) : null;
+  }
+  function wonValues(str) {
+    var re = /(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원/g;
+    var m, out = [];
+    while ((m = re.exec(str)) !== null) {
+      var v = feeNumber(m[1]);
+      if (v != null && out.indexOf(v) < 0) out.push(v);
     }
     return out;
+  }
+
+  // FeeParser.parseLabeled
+  function parseLabeledFee(rawText) {
+    var t = compactText(rawText);
+    if (!t) return null;
+    var labels = FEE_LABELS.slice().sort(function (a, b) { return b.length - a.length; });
+    for (var li = 0; li < labels.length; li++) {
+      var label = labels[li];
+      var from = 0;
+      while (true) {
+        var idx = t.indexOf(label, from);
+        if (idx < 0) break;
+        var afterStart = idx + label.length;
+        var after = t.substring(afterStart, Math.min(t.length, afterStart + LABEL_WINDOW));
+        if (after) { var v = firstWon(after); if (v != null) return v; }
+        var beforeStart = Math.max(0, idx - LABEL_WINDOW);
+        var before = t.substring(beforeStart, idx);
+        if (before) { var vb = lastWon(before); if (vb != null) return vb; }
+        from = idx + label.length;
+      }
+    }
+    return null;
+  }
+
+  // FeeParser.parseCompletion — 완료 직후 화면 전용
+  function parseCompletionFee(rawText) {
+    var labeled = parseLabeledFee(rawText);
+    if (labeled != null) return labeled;
+    var t = compactText(rawText);
+    if (!t) return null;
+    var labels = COMPLETION_FEE_LABELS.slice().sort(function (a, b) { return b.length - a.length; });
+    for (var li = 0; li < labels.length; li++) {
+      var label = labels[li];
+      var from = 0;
+      while (true) {
+        var idx = t.indexOf(label, from);
+        if (idx < 0) break;
+        var afterStart = idx + label.length;
+        var after = t.substring(afterStart, Math.min(t.length, afterStart + LABEL_WINDOW));
+        if (after) { var v = firstWon(after); if (v != null) return v; }
+        from = idx + label.length;
+      }
+    }
+    var vals = wonValues(t);
+    return vals.length === 1 ? vals[0] : null;
+  }
+
+  function isHistoryScreen(flat) {
+    for (var i = 0; i < HISTORY_MARKERS.length; i++) {
+      if (flat.indexOf(HISTORY_MARKERS[i]) >= 0) return true;
+    }
+    return false;
+  }
+
+  // JudgeCore.isCompletion: `배달완료` + `배달 이어서 하기` 또는 `다음 배달 이어하기` (목록 화면 제외)
+  function isBaeminCompletion(flat) {
+    if (isHistoryScreen(flat)) return false;
+    if (flat.indexOf('배달완료') < 0) return false;
+    return flat.indexOf('배달이어서하기') >= 0 || flat.indexOf('다음배달이어하기') >= 0 || flat.indexOf('이어서하기') >= 0;
+  }
+
+  // 쿠팡이츠: 배달완료 + 배달료/정산금액 같은 금액 표시가 함께 보이는 화면 (밀기 전 '밀어서 배달완료' 화면은 제외)
+  function isCoupangCompletion(flat) {
+    if (isHistoryScreen(flat)) return false;
+    if (flat.indexOf('배달완료') < 0) return false;
+    if (flat.indexOf('밀어서배달완료') >= 0) return false;
+    if (flat.indexOf('배달중') >= 0) return false;
+    if (flat.indexOf('전달사진촬영') >= 0) return false;
+    return /(배달료|배달수수료|수수료|정산금액|받을금액|수령액|배달수익|받는금액|정산예정|예상정산)/.test(flat);
+  }
+
+  function detectCompletion(rawText) {
+    var flat = compactText(rawText);
+    if (!flat) return null;
+    if (isBaeminCompletion(flat)) {
+      return { platform: 'BAEMIN', fee: parseCompletionFee(rawText), reason: '배달완료 + 배달 이어서 하기' };
+    }
+    if (isCoupangCompletion(flat)) {
+      var fee = parseLabeledFee(rawText);
+      if (fee == null) fee = parseCompletionFee(rawText);
+      return { platform: 'COUPANG', fee: fee, reason: '배달완료 + 배달료/정산금액' };
+    }
+    return null;
+  }
+
+  // ---- 중복 방지 (같은 금액 · 같은 플랫폼이 90초 안에 다시 읽히면 무시 — 안드로이드 Judge 와 같음) ----
+  var dedupeMap = {};
+  function loadDedupe() {
+    try {
+      var raw = localStorage.getItem(DEDUPE_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      dedupeMap = (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) { dedupeMap = {}; }
+  }
+  function saveDedupe() {
+    try { localStorage.setItem(DEDUPE_KEY, JSON.stringify(dedupeMap)); } catch (e) {}
+  }
+  function pruneDedupe(now) {
+    var changed = false;
+    Object.keys(dedupeMap).forEach(function (k) {
+      if (now - (dedupeMap[k] || 0) > DEDUPE_TTL_MS) { delete dedupeMap[k]; changed = true; }
+    });
+    if (changed) saveDedupe();
+  }
+
+  function onOcrText(text) {
+    var compact = String(text || '').replace(/\s+/g, ' ').trim();
+    lastOcrText = compact;
+    var box = $('ocrText');
+    if (compact) box.textContent = '#' + ocrCount + ' · ' + fmtClock() + '\n' + compact.slice(0, 800);
+    else box.textContent = '#' + ocrCount + ' · ' + fmtClock() + ' · (읽힌 글자 없음)';
+
+    var det = detectCompletion(text);
+    if (!det) return; // 완료/정산 화면이 아니면 조용히 지나갑니다.
+
+    var pname = det.platform === 'COUPANG' ? '쿠팡' : '배민';
+    if (det.fee == null) {
+      setDetectBox('완료 화면 감지 (' + pname + ' · ' + det.reason + ') · 금액을 못 읽어 아직 기록하지 않았어요. 다음 프레임에서 다시 시도합니다.', false);
+      log('정산 감지 · ' + pname + ' · ' + det.reason + ' · 금액 못 읽음 (다음 프레임 재시도)', 'warn');
+      return;
+    }
+
+    var now = Date.now();
+    pruneDedupe(now);
+    var sig = 'ACCEPT|1|' + det.platform + '|' + det.fee;
+    if (dedupeMap[sig] && now - dedupeMap[sig] < COMPLETION_DEDUPE_MS) {
+      var ago = Math.round((now - dedupeMap[sig]) / 1000);
+      setDetectBox('중복 무시 · ' + fmtWon(det.fee) + ' (' + pname + ') · ' + ago + '초 전 같은 금액', false);
+      log('정산 중복 무시 · ' + fmtWon(det.fee) + ' · ' + ago + '초 전 같은 금액 (90초 중복 방지)', 'warn');
+      return;
+    }
+    dedupeMap[sig] = now;
+    saveDedupe();
+
+    addSettlement({
+      amount: det.fee,
+      platform: det.platform,
+      kind: 'AUTO',
+      memo: det.platform === 'COUPANG' ? '화면 자동(쿠팡)' : '화면 자동',
+      count: 1
+    });
+    setDetectBox('✅ 정산 기록 · ' + fmtWon(det.fee) + ' · ' + pname + ' · ' + fmtClock() + ' · ' + det.reason, true);
+    log('✅ 정산 자동 기록 +1건 · ' + fmtWon(det.fee) + ' · ' + pname + ' · ' + det.reason, 'ok');
+    toast('✅ ' + fmtWon(det.fee) + ' 장부에 기록');
   }
 
   function runOcrOnFrame(canvas) {
@@ -967,38 +1911,7 @@
       ocrCount++;
       $('ocrCount').textContent = String(ocrCount);
       var text = (res && res.data && res.data.text) ? res.data.text : '';
-      var compact = text.replace(/\s+/g, ' ').trim();
-      lastOcrText = compact;
-
-      var box = $('ocrText');
-      if (compact) {
-        box.textContent = '#' + ocrCount + ' · ' + fmtClock() + '\n' + compact.slice(0, 600);
-      } else {
-        box.textContent = '#' + ocrCount + ' · ' + fmtClock() + ' · (읽힌 글자 없음)';
-      }
-
-      var hasComplete = COMPLETE_RE.test(compact);
-      var amounts = extractAmounts(compact);
-      var amount = amounts.length ? Math.max.apply(null, amounts) : 0;
-
-      log('OCR #' + ocrCount + ' · 글자 ' + compact.length + '자 · ' +
-        (hasComplete ? '완료/수락 키워드 감지' : '키워드 없음') +
-        (amounts.length ? ' · 금액 ' + amounts.join(', ') : ' · 금액 없음'),
-        hasComplete ? 'ok' : 'info');
-
-      if (hasComplete) {
-        var sig = compact.replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 120);
-        var now = Date.now();
-        if (lastCounted.sig === sig && (now - lastCounted.ts) < 60000) {
-          log('OCR 자동집계 중복 무시 (같은 화면 60초 이내)', 'warn');
-        } else {
-          lastCounted = { sig: sig, ts: now };
-          var addAmount = amount > 0 ? amount : 0;
-          var noteText = (compact.slice(0, 60) || 'OCR 감지');
-          addLedgerEntry(addAmount, 'OCR', noteText);
-          log('✅ OCR 자동집계 +1건 · ' + fmtWon(addAmount) + (amount > 0 ? '' : ' (금액 미검출)'), 'ok');
-        }
-      }
+      onOcrText(text);
     }).catch(function (err) {
       log('OCR 인식 오류: ' + (err && err.message ? err.message : String(err)), 'err');
     }).then(function () {
@@ -1018,6 +1931,7 @@
       hiddenAt = null;
       log('👀 사파리 복귀 (visibilitychange → visible) · 백그라운드 체류 ' + away + '초' + (videoTrack ? ' · track=' + videoTrack.readyState + ' · muted=' + videoTrack.muted : ''), 'ok');
       updateResolution();
+      if (cloud.signedIn) refreshCloudIfStale();
     }
   });
   window.addEventListener('pagehide', function () { log('pagehide 이벤트', 'warn'); });
@@ -1028,8 +1942,17 @@
   preview.addEventListener('play', function () { log('video play 이벤트', 'ok'); });
   preview.addEventListener('error', function () { log('video error 이벤트', 'err'); });
   window.addEventListener('beforeunload', function () { cleanupStream(); });
+  window.addEventListener('online', function () {
+    log('🌐 네트워크 복구 · 대기 중인 기록을 올려 봅니다', 'ok');
+    if (cloud.signedIn) {
+      flushPending().then(function () { return loadCloudDays(); }).catch(function () {});
+    }
+  });
 
-  // ============ 탭 3: GPS 지도 (Leaflet, 탭 열 때 로드) ============
+  // ============================================================================
+  // 단속카메라 (Firestore cameras/catalog) + GPS 지도 + 접근 알림
+  //   데이터 모양·알림 규칙은 안드로이드 콜다오 CameraCatalog · CameraStore v1.44~v1.46 과 같습니다.
+  // ============================================================================
   var LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
   var LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
   var map = null;
@@ -1041,6 +1964,402 @@
   var watchId = null;
   var geoCount = 0;
   var firstFix = true;
+  var lastGeoLat = null;
+  var lastGeoLon = null;
+  var lastGeoAt = 0;
+
+  // 카메라 알림 상수 — CameraStore / AppSettings 와 같은 값
+  var ALERT_RADIUS_M = 150;
+  var CANDIDATE_FACTOR = 2;
+  var STATIONARY_SPEED_MPS = 2.78;
+  var STILL_MOVE_M = 10;
+  var APPROACH_MIN_M = 3;
+  var CONFIRM_STREAK = 2;
+  var FAST_CLOSING_MPS = 5;
+  var ACCURACY_MAX_M = 30;
+  var MOVE_CONFIRM_SAMPLES = 2;
+  var REALERT_GUARD_MS = 60000;
+
+  var cameras = [];
+  var camMeta = { loading: false, version: null, updatedAt: '', loadedAt: 0, error: '' };
+  var cameraLayer = null;
+  var lastNear = [];
+  var camAlert = {
+    lastLat: 0, lastLon: 0, hasLast: false, moveStreak: 0,
+    lastDistance: {}, lastDistanceAt: {}, approaches: {}, lastAlertAt: {}, alertedInPass: {}
+  };
+  var soundEnabled = true;
+  var audioCtx = null;
+  var bannerTimer = null;
+
+  function distanceMeters(lat1, lon1, lat2, lon2) {
+    var R = 6371000;
+    var toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad;
+    var dLon = (lon2 - lon1) * toRad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  // ---- CSV/items 파싱 (CameraStore.parse · CameraCatalog 와 같은 열 이름 규칙) ----
+  function headerColumns(header) {
+    var cells = String(header || '').trim().replace(/^\uFEFF/, '').toLowerCase().split(',');
+    if (cells.length < 2) return null;
+    var found = {};
+    for (var i = 0; i < cells.length; i++) {
+      var name = cells[i].trim();
+      if (name === 'lat' || name === 'latitude' || name.indexOf('위도') >= 0) found.lat = i;
+      else if (name === 'lon' || name === 'lng' || name === 'longitude' || name.indexOf('경도') >= 0) found.lon = i;
+      else if (name === 'kind' || name.indexOf('구분') >= 0 || name.indexOf('종류') >= 0) found.kind = i;
+      else if (name.indexOf('speed') >= 0 || name.indexOf('속도') >= 0) found.speed = i;
+      else if (name.indexOf('road') >= 0 || name.indexOf('도로') >= 0) found.road = i;
+      else if (name === 'district' || name.indexOf('시군구') >= 0 || name.indexOf('지역') >= 0) found.district = i;
+      else if (name === 'bearing' || name.indexOf('방향') >= 0) found.bearing = i;
+      else if (name === 'dirmode' || name.indexOf('안내방향') >= 0) found.dir = i;
+      else if (name === 'id' || name.indexOf('관리번호') >= 0 || name === '번호') found.id = i;
+    }
+    if (found.lat == null || found.lon == null) return null;
+    return found;
+  }
+
+  function parseCameraCsv(csvText) {
+    var lines = String(csvText || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+    if (!lines.length) return [];
+    var cols = headerColumns(lines[0]);
+    var start = cols ? 1 : 0;
+    var out = [];
+    for (var i = start; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line || line.charAt(0) === '#') continue;
+      var parts = line.split(',');
+      if (parts.length < 2) continue;
+      var latIdx = (cols && cols.lat != null) ? cols.lat : 0;
+      var lonIdx = (cols && cols.lon != null) ? cols.lon : 1;
+      var lat = parseFloat(String(parts[latIdx] || '').trim());
+      var lon = parseFloat(String(parts[lonIdx] || '').trim());
+      if (!isFinite(lat) || !isFinite(lon)) continue;
+      if (lat < 33 || lat > 39 || lon < 124 || lon > 132) continue;
+      var kind = (cols && cols.kind != null) ? (String(parts[cols.kind] || '').trim() || '미상') : '후면';
+      var speed = (cols && cols.speed != null) ? (parseInt(String(parts[cols.speed] || '').trim(), 10) || 0) : 0;
+      var road = (cols && cols.road != null) ? String(parts[cols.road] || '').trim() : '';
+      var district = (cols && cols.district != null) ? String(parts[cols.district] || '').trim() : '';
+      var bearing = null;
+      if (cols && cols.bearing != null) {
+        var b = parseInt(String(parts[cols.bearing] || '').trim(), 10);
+        if (isFinite(b) && b >= 0 && b <= 359) bearing = b;
+      }
+      var id = (cols && cols.id != null) ? String(parts[cols.id] || '').trim() : '';
+      out.push({
+        id: id, lat: lat, lon: lon, kind: kind, speedLimit: speed,
+        road: road, district: district, bearing: bearing,
+        key: id || (lat.toFixed(6) + ',' + lon.toFixed(6))
+      });
+    }
+    return out;
+  }
+
+  function unwrapFs(v) {
+    if (!v || typeof v !== 'object') return v;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return v.integerValue;
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('nullValue' in v) return null;
+    return v;
+  }
+  function numField(f, names) {
+    for (var i = 0; i < names.length; i++) {
+      var v = unwrapFs(f[names[i]]);
+      if (v == null || v === '') continue;
+      var n = Number(v);
+      if (isFinite(n)) return n;
+    }
+    return null;
+  }
+  function strField(f, names) {
+    for (var i = 0; i < names.length; i++) {
+      var v = unwrapFs(f[names[i]]);
+      if (v != null && String(v).trim() !== '') return String(v).trim();
+    }
+    return null;
+  }
+
+  function parseCatalogDoc(doc) {
+    var fields = doc && doc.fields;
+    if (!fields) return null;
+    var version = Number(unwrapFs(fields.version)) || 0;
+    var updatedAt = String(unwrapFs(fields.updatedAt) || '');
+    var csv = unwrapFs(fields.csv);
+    if (csv && String(csv).trim()) {
+      var list = parseCameraCsv(String(csv));
+      if (list.length) return { version: version, updatedAt: updatedAt, cameras: list, source: 'csv' };
+    }
+    var items = fields.items;
+    if (items && items.arrayValue && Array.isArray(items.arrayValue.values)) {
+      var out = [];
+      items.arrayValue.values.forEach(function (entry) {
+        var mapValue = (entry && entry.mapValue) ? entry.mapValue : entry;
+        var f = (mapValue && mapValue.fields) ? mapValue.fields : mapValue;
+        if (!f || typeof f !== 'object' || Array.isArray(f)) return;
+        var lat = numField(f, ['lat', 'latitude', '위도']);
+        var lon = numField(f, ['lon', 'lng', 'longitude', '경도']);
+        if (lat == null || lon == null) return;
+        if (!(lat >= 33 && lat <= 39 && lon >= 124 && lon <= 132)) return;
+        var id = strField(f, ['id', '관리번호', '번호']) || '';
+        var kind = strField(f, ['kind', '종류', '구분']) || '후면';
+        var speed = numField(f, ['speed_limit', 'speedLimit', 'speed', '속도']) || 0;
+        var road = strField(f, ['road_name', 'roadName', 'road', '도로']) || '';
+        var district = strField(f, ['district', '시군구', '지역']) || '';
+        var bv = numField(f, ['bearing', '방향']);
+        var bearing = (bv != null && bv >= 0 && bv <= 359) ? Math.round(bv) : null;
+        out.push({
+          id: id, lat: lat, lon: lon, kind: kind, speedLimit: Math.round(speed),
+          road: road, district: district, bearing: bearing,
+          key: id || (lat.toFixed(6) + ',' + lon.toFixed(6))
+        });
+      });
+      if (out.length) return { version: version, updatedAt: updatedAt, cameras: out, source: 'items' };
+    }
+    return null;
+  }
+
+  function updateCamUI() {
+    var st = $('camStatus');
+    if (camMeta.loading) st.innerHTML = '<span class="badge wait">불러오는 중…</span>';
+    else if (camMeta.error) st.innerHTML = '<span class="badge no">실패 · ' + escHtml(camMeta.error.slice(0, 50)) + '</span>';
+    else if (cameras.length) st.innerHTML = '<span class="badge ok">' + cameras.length + '건 ✓</span>';
+    else st.innerHTML = '<span class="badge gray">대기</span>';
+    $('camMeta').textContent = cameras.length
+      ? ('v' + (camMeta.version == null ? '-' : camMeta.version) + ' · ' + (camMeta.updatedAt || '갱신 시각 없음') + ' · ' + fmtDateTime(camMeta.loadedAt))
+      : '-';
+  }
+
+  function loadCameras() {
+    if (camMeta.loading) return;
+    camMeta.loading = true;
+    camMeta.error = '';
+    updateCamUI();
+    log('[단속카메라] Firestore cameras/catalog 불러오는 중…');
+    fetch(CAMERA_DOC_URL, { headers: { 'Accept': 'application/json' } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (doc) {
+        var cat = parseCatalogDoc(doc);
+        if (!cat || !cat.cameras.length) throw new Error('cameras/catalog 문서에 카메라 데이터가 없습니다');
+        cameras = cat.cameras;
+        camMeta.version = cat.version;
+        camMeta.updatedAt = cat.updatedAt;
+        camMeta.loadedAt = Date.now();
+        camMeta.loading = false;
+        camMeta.error = '';
+        log('[단속카메라] Firestore cameras/catalog 불러옴 · ' + cameras.length + '건 · v' + camMeta.version + (camMeta.updatedAt ? ' · ' + camMeta.updatedAt : '') + ' · ' + cat.source, 'ok');
+        renderCameraMarkers();
+        updateCamUI();
+      })
+      .catch(function (err) {
+        camMeta.loading = false;
+        camMeta.error = errText(err);
+        log('[단속카메라] 불러오기 실패 · ' + camMeta.error, 'err');
+        updateCamUI();
+      });
+  }
+
+  function camPopupHtml(cam) {
+    var lines = [];
+    lines.push('<b>' + escHtml(cam.id || '단속카메라') + '</b>');
+    if (cam.road) lines.push(escHtml(cam.road) + (cam.district ? ' · ' + escHtml(cam.district) : ''));
+    else if (cam.district) lines.push(escHtml(cam.district));
+    lines.push(escHtml(cam.kind || '') + (cam.speedLimit ? ' · 제한 ' + cam.speedLimit + 'km/h' : ''));
+    return lines.join('<br>');
+  }
+
+  function renderCameraMarkers() {
+    if (!map || typeof L === 'undefined') return;
+    if (cameraLayer) {
+      try { map.removeLayer(cameraLayer); } catch (e) {}
+      cameraLayer = null;
+    }
+    if (!cameras.length) return;
+    cameraLayer = L.layerGroup().addTo(map);
+    cameras.forEach(function (cam) {
+      var rear = cam.kind === '후면';
+      var icon = L.divIcon({
+        className: '',
+        html: '<div class="cam-pin' + (rear ? '' : ' other') + '">' + escHtml((cam.kind || '미').charAt(0)) + '</div>',
+        iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -12]
+      });
+      var m = L.marker([cam.lat, cam.lon], { icon: icon, title: (cam.id || '') + ' ' + (cam.road || '') });
+      m.bindPopup(camPopupHtml(cam));
+      cameraLayer.addLayer(m);
+    });
+  }
+
+  function renderNearList() {
+    var box = $('nearList');
+    box.textContent = '';
+    if (!cameras.length) {
+      box.innerHTML = '<div class="empty-note">단속카메라 데이터를 아직 불러오지 못했어요.</div>';
+      return;
+    }
+    if (!lastNear.length) {
+      box.innerHTML = '<div class="empty-note">반경 500m 안에 단속카메라가 없어요.</div>';
+      return;
+    }
+    lastNear.forEach(function (it) {
+      var row = document.createElement('div');
+      row.className = 'near-item' + (it.meters <= ALERT_RADIUS_M ? ' near' : '');
+      var name = document.createElement('span');
+      name.className = 'n';
+      name.textContent = (it.cam.kind || '후면') + ' · ' + (it.cam.road || it.cam.district || it.cam.id || '도로 정보 없음') +
+        (it.cam.speedLimit ? ' · ' + it.cam.speedLimit + 'km/h' : '');
+      var dist = document.createElement('span');
+      dist.className = 'd';
+      dist.textContent = Math.round(it.meters) + 'm';
+      row.appendChild(name);
+      row.appendChild(dist);
+      box.appendChild(row);
+    });
+  }
+
+  function showCamBanner(alert) {
+    var el = $('camBanner');
+    var sub = (alert.cam.road || alert.cam.district || '도로 정보 없음') +
+      (alert.cam.speedLimit ? ' · 제한 ' + alert.cam.speedLimit + 'km/h' : '') +
+      (alert.cam.id ? ' · ' + alert.cam.id : '');
+    $('camBannerText').innerHTML = '🚨 후면 단속카메라 ' + Math.round(alert.meters) + 'm 앞<small>' + escHtml(sub) + '</small>';
+    el.hidden = false;
+    if (bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { el.hidden = true; }, 12000);
+  }
+  $('camBannerClose').addEventListener('click', function () {
+    $('camBanner').hidden = true;
+    if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+  });
+
+  function ensureAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+  function beepCam() {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      for (var i = 0; i < 2; i++) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = (i === 0) ? 880 : 1040;
+        var t0 = now + i * 0.22;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.2);
+      }
+    } catch (e) {}
+  }
+
+  $('camSoundToggle').addEventListener('change', function () {
+    soundEnabled = !!$('camSoundToggle').checked;
+    if (soundEnabled) ensureAudio();
+    log('단속카메라 알림 소리 ' + (soundEnabled ? '켬' : '끔'));
+  });
+
+  // CameraStore.decide 와 같은 순서
+  function cameraDecide(prevDistance, distance, accuracyOk, moving, streak, closingMps, alreadyAlerted) {
+    if (distance > ALERT_RADIUS_M) return { alert: false, detail: '반경 밖' };
+    if (alreadyAlerted) return { alert: false, detail: '이번 통과에 이미 알림' };
+    if (!accuracyOk) return { alert: false, detail: '정확도 나쁨' };
+    if (!moving) return { alert: false, detail: '정지 중' };
+    if (prevDistance == null) return { alert: false, detail: '첫 위치' };
+    if (prevDistance - distance < APPROACH_MIN_M) return { alert: false, detail: '멀어지는 중' };
+    var fast = (closingMps != null && closingMps >= FAST_CLOSING_MPS);
+    if (streak < CONFIRM_STREAK && !fast) return { alert: false, detail: '접근 확인 중' };
+    return { alert: true, detail: '알림' };
+  }
+
+  function evaluateCameraAlerts(lat, lon, speedMps, accuracyM, now) {
+    var accuracyOk = (accuracyM == null || accuracyM <= ACCURACY_MAX_M);
+    var moved = camAlert.hasLast ? distanceMeters(camAlert.lastLat, camAlert.lastLon, lat, lon) : 0;
+    var moveStreak = moved >= STILL_MOVE_M ? camAlert.moveStreak + 1 : 0;
+    if (accuracyOk) camAlert.moveStreak = moveStreak;
+    var moving = (speedMps != null && speedMps >= STATIONARY_SPEED_MPS) || moveStreak >= MOVE_CONFIRM_SAMPLES;
+    camAlert.lastLat = lat;
+    camAlert.lastLon = lon;
+    camAlert.hasLast = true;
+
+    var candidates = [];
+    var near = [];
+    for (var i = 0; i < cameras.length; i++) {
+      var cam = cameras[i];
+      var d = distanceMeters(lat, lon, cam.lat, cam.lon);
+      if (d <= ALERT_RADIUS_M * CANDIDATE_FACTOR) candidates.push({ cam: cam, meters: d });
+      if (d <= 500) near.push({ cam: cam, meters: d });
+    }
+    near.sort(function (a, b) { return a.meters - b.meters; });
+    lastNear = near.slice(0, 5);
+    renderNearList();
+
+    var insideZone = {};
+    var alerts = [];
+    for (var k = 0; k < candidates.length; k++) {
+      var item = candidates[k];
+      var c = item.cam, meters = item.meters, key = c.key;
+      if (c.kind !== '후면') continue; // 후면만 알림 (전면·미상은 목록에만)
+      if (meters > ALERT_RADIUS_M) {
+        if (accuracyOk) {
+          camAlert.lastDistance[key] = meters;
+          camAlert.lastDistanceAt[key] = now;
+          camAlert.approaches[key] = 0;
+        }
+        continue;
+      }
+      insideZone[key] = true;
+      var prev = (camAlert.lastDistance[key] != null) ? camAlert.lastDistance[key] : null;
+      var prevAt = camAlert.lastDistanceAt[key] || 0;
+      var delta = (prev != null) ? prev - meters : 0;
+      var streak = camAlert.approaches[key] || 0;
+      var closing = null;
+      if (accuracyOk) {
+        streak = (prev != null && delta >= APPROACH_MIN_M) ? streak + 1 : 0;
+        camAlert.approaches[key] = streak;
+        camAlert.lastDistance[key] = meters;
+        camAlert.lastDistanceAt[key] = now;
+        var dt = prevAt > 0 ? (now - prevAt) / 1000 : 0;
+        if (prev != null && dt >= 0.5) closing = delta / dt;
+      }
+      var lastAt = camAlert.lastAlertAt[key] || 0;
+      var already = !!camAlert.alertedInPass[key] || (lastAt !== 0 && (now - lastAt) < REALERT_GUARD_MS);
+      var decision = cameraDecide(prev, meters, accuracyOk, moving, streak, closing, already);
+      if (decision.alert) {
+        camAlert.alertedInPass[key] = true;
+        camAlert.lastAlertAt[key] = now;
+        alerts.push({ cam: c, meters: meters });
+      }
+    }
+    Object.keys(camAlert.alertedInPass).forEach(function (key) {
+      if (!insideZone[key]) delete camAlert.alertedInPass[key];
+    });
+
+    if (alerts.length) {
+      alerts.sort(function (a, b) { return a.meters - b.meters; });
+      var top = alerts[0];
+      showCamBanner(top);
+      beepCam();
+      log('[단속카메라] 🚨 후면 단속카메라 근접 · ' + Math.round(top.meters) + 'm · ' +
+        (top.cam.road || '도로명 없음') + (top.cam.speedLimit ? ' · 제한 ' + top.cam.speedLimit + 'km/h' : '') +
+        ' · 접근=' + (camAlert.approaches[top.cam.key] || 0) + '회 · 이동=' + (moving ? '예' : '아니오'), 'warn');
+    }
+  }
 
   function ensureLeafletCss() {
     if (document.querySelector('link[data-leaflet]')) return;
@@ -1065,9 +2384,7 @@
       }).addTo(map);
       trail = L.polyline([], { color: '#3b82f6', weight: 4, opacity: 0.7 }).addTo(map);
       log('[GPS] 지도 초기화 완료', 'ok');
-      if (navigator.geolocation) {
-        $('mapNote').textContent = '지도 준비 완료. "내 위치 켜기"를 누르면 현재 위치가 표시됩니다.';
-      }
+      renderCameraMarkers();
       return map;
     }).catch(function (err) {
       mapPromise = null;
@@ -1087,6 +2404,7 @@
   }
 
   $('geoStartBtn').addEventListener('click', function () {
+    ensureAudio();
     if (!('geolocation' in navigator)) {
       $('geoStatus').innerHTML = '<span class="badge no">미지원</span>';
       $('geoError').textContent = 'navigator.geolocation 없음';
@@ -1106,20 +2424,37 @@
     log('[GPS] watchPosition 시작 (enableHighAccuracy=true)');
 
     watchId = navigator.geolocation.watchPosition(function (pos) {
+      ensureAudio();
       var c = pos.coords;
+      var nowMs = Date.now();
       geoCount++;
       $('geoCount').textContent = String(geoCount);
       $('geoCoord').textContent = c.latitude.toFixed(6) + ', ' + c.longitude.toFixed(6);
-      $('geoAccuracy').textContent = (c.accuracy != null ? '±' + Math.round(c.accuracy) + 'm' : '-');
-      var spd = (c.speed != null) ? (c.speed * 3.6).toFixed(1) + ' km/h' : '-';
-      var hdg = (c.heading != null) ? Math.round(c.heading) + '°' : '-';
-      $('geoSpeed').textContent = spd + ' / ' + hdg;
-      var t = new Date(pos.timestamp || Date.now());
+      var accuracyM = (typeof c.accuracy === 'number' && isFinite(c.accuracy)) ? c.accuracy : null;
+      $('geoAccuracy').textContent = (accuracyM != null ? '±' + Math.round(accuracyM) + 'm' : '-');
+
+      var speedMps = (typeof c.speed === 'number' && isFinite(c.speed) && c.speed >= 0) ? c.speed : null;
+      var calcSpeed = null;
+      if (speedMps == null && lastGeoLat != null && lastGeoAt > 0) {
+        var dt = ((pos.timestamp || nowMs) - lastGeoAt) / 1000;
+        if (dt > 0.3) calcSpeed = distanceMeters(lastGeoLat, lastGeoLon, c.latitude, c.longitude) / dt;
+      }
+      var speedForDisplay = (speedMps != null) ? speedMps : calcSpeed;
+      var kmh = (speedForDisplay != null) ? speedForDisplay * 3.6 : null;
+      $('speedBig').textContent = (kmh != null) ? String(Math.round(kmh)) : '–';
+      var hdg = (typeof c.heading === 'number' && isFinite(c.heading)) ? Math.round(c.heading) + '°' : '-';
+      $('geoSpeed').textContent = (kmh != null ? kmh.toFixed(1) + ' km/h' : '속도 없음') + ' / ' + hdg;
+
+      var t = new Date(pos.timestamp || nowMs);
       $('geoTime').textContent = fmtClockMs(t);
       $('geoStatus').innerHTML = '<span class="badge ok">수신 중</span>';
       $('geoError').textContent = '-';
       log('[GPS] 위치 수신 #' + geoCount + ' · ' + c.latitude.toFixed(5) + ',' + c.longitude.toFixed(5) +
-        ' · ±' + Math.round(c.accuracy || 0) + 'm', 'ok');
+        ' · ±' + Math.round(accuracyM || 0) + 'm · ' + (kmh != null ? Math.round(kmh) + 'km/h' : '속도없음'), 'ok');
+
+      lastGeoLat = c.latitude;
+      lastGeoLon = c.longitude;
+      lastGeoAt = pos.timestamp || nowMs;
 
       if (map) {
         var latlng = [c.latitude, c.longitude];
@@ -1130,12 +2465,12 @@
         } else {
           marker.setLatLng(latlng);
         }
-        if (c.accuracy) {
+        if (accuracyM != null) {
           if (!accuracyCircle) {
-            accuracyCircle = L.circle(latlng, { radius: c.accuracy, color: '#3b82f6', weight: 1, fillColor: '#3b82f6', fillOpacity: 0.15 }).addTo(map);
+            accuracyCircle = L.circle(latlng, { radius: accuracyM, color: '#3b82f6', weight: 1, fillColor: '#3b82f6', fillOpacity: 0.15 }).addTo(map);
           } else {
             accuracyCircle.setLatLng(latlng);
-            accuracyCircle.setRadius(c.accuracy);
+            accuracyCircle.setRadius(accuracyM);
           }
         }
         trailPoints.push(latlng);
@@ -1145,17 +2480,24 @@
         if (firstFix) {
           firstFix = false;
           map.setView(latlng, 16);
+          renderCameraMarkers();
         } else {
           map.panTo(latlng);
         }
+      }
+
+      // 단속카메라 접근 판정 (반경 300m 후보 안에서 150m 알림)
+      try {
+        evaluateCameraAlerts(c.latitude, c.longitude, speedMps, accuracyM, nowMs);
+      } catch (e) {
+        log('[단속카메라] 판정 오류: ' + (e && e.message ? e.message : String(e)), 'err');
       }
     }, function (err) {
       var txt = geoErrorText(err);
       $('geoError').textContent = txt;
       $('geoStatus').innerHTML = '<span class="badge no">오류</span>';
       log('[GPS] 위치 오류: ' + txt, 'err');
-      // permission denied or fatal: stop watching
-      if (err && (err.code === 1)) {
+      if (err && err.code === 1) {
         if (watchId !== null) {
           try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
           watchId = null;
@@ -1177,10 +2519,40 @@
     log('[GPS] 위치 추적 중지');
   });
 
+  $('camReloadBtn').addEventListener('click', function () { loadCameras(); });
+
+  $('camFitBtn').addEventListener('click', function () {
+    if (!cameras.length) { toast('카메라 데이터를 먼저 불러와 주세요', 1800); return; }
+    ensureMap().then(function (m) {
+      if (!m || typeof L === 'undefined') return;
+      var bounds = L.latLngBounds(cameras.map(function (c) { return [c.lat, c.lon]; }));
+      m.fitBounds(bounds, { padding: [24, 24] });
+    }).catch(function () {});
+  });
+
   // ============ 초기화 ============
-  loadLedger();
+  loadLocal();
+  migrateLegacy();
+  loadPending();
+  loadDedupe();
   renderLedger();
-  log('임시 장부 로드 · ' + ledger.length + '건', ledger.length ? 'info' : 'info');
+  updateAuthUI();
+  log('임시 장부 로드 · 로컬 ' + localEntries.length + '건 · 대기 ' + pendingEntries.length + '건', 'info');
+
+  // 테스트/점검용 훅 (파싱 규칙을 콘솔에서 바로 확인할 수 있게)
+  window.__coldao = {
+    detectCompletion: detectCompletion,
+    parseCompletionFee: parseCompletionFee,
+    parseLabeledFee: parseLabeledFee,
+    parseCameraCsv: parseCameraCsv,
+    parseCatalogDoc: parseCatalogDoc,
+    cameraDecide: cameraDecide,
+    compactText: compactText,
+    state: function () { return { cloud: cloud, local: localEntries, pending: pendingEntries, cameras: cameras.length }; }
+  };
+
+  ensureFirebase().catch(function () {});
+  loadCameras();
 })();
 </script>
 </body>
