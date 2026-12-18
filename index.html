@@ -4205,7 +4205,7 @@
   //   응답: {"RESULT":{"OIL":[{UNI_ID,POLL_DIV_CD,OS_NM,PRICE,DISTANCE,GIS_X_COOR,GIS_Y_COOR}, …]}}
   //   마커용 WGS84 좌표는 응답에 lat/lon 이 있으면 쓰고, 없으면 KATEC 역변환으로 구합니다.
   // ============================================================================
-  var WORKER_ORIGIN = 'https://ios.calldao1117.workers.dev';
+  var WORKER_ORIGIN = 'https://ios-screen-test.calldao1117.workers.dev';
   var CAMERA_REPORT_URL = WORKER_ORIGIN + '/camera-report';
   var OIL_RADIUS = 3000;
   var OIL_PRODCD = 'B027';
@@ -4519,8 +4519,14 @@
 
     fetch(url, { headers: { 'Accept': 'application/json' } })
       .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.text();
+        return res.text().then(function (bodyText) {
+          if (!res.ok) {
+            var errMsg = 'HTTP ' + res.status;
+            try { var errJson = JSON.parse(String(bodyText || '').trim()); if (errJson && errJson.error) errMsg = errJson.error; } catch (e) {}
+            throw new Error(errMsg);
+          }
+          return bodyText;
+        });
       })
       .then(function (text) {
         var trimmed = String(text || '').trim();
@@ -4706,9 +4712,13 @@
         }).then(function (res) { return { res: res, filename: filename }; });
       })
       .then(function (r) {
-        if (!r.res.ok) throw new Error('HTTP ' + r.res.status);
         return r.res.text().then(function (bodyText) {
           var t = String(bodyText || '').trim();
+          if (!r.res.ok) {
+            var errMsg = 'HTTP ' + r.res.status;
+            try { var errJson = JSON.parse(t); if (errJson && errJson.error) errMsg = errJson.error + ' (HTTP ' + r.res.status + ')'; } catch (e) {}
+            throw new Error(errMsg);
+          }
           if (t === 'Hello World!') throw new Error('Worker가 아직 통합 코드로 배포되지 않았어요 (Hello World 응답)');
           reportBusy = false;
           cameraReportBtn.disabled = false;
