@@ -152,6 +152,13 @@
   }
   .hero-time-col .val.brand { color: var(--brand-dark); }
   .hero-time-col .val.ink { color: var(--ink); }
+  .hero-ride {
+    margin-top: 8px; padding: 6px 10px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.72);
+    font-size: 12px; font-weight: 700; color: var(--brand-dark);
+    text-align: center; font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   #todayCount::after {
     content: "건"; font-family: var(--font-body); font-size: 11px; font-weight: 700;
     color: var(--ink-soft); margin-left: 2px;
@@ -238,6 +245,8 @@
     transition: transform 0.15s;
   }
   details.acc[open] > summary::after { transform: rotate(180deg); }
+  /* 개발자 진단 모드: 기본 화면에서는 디버그 아코디언을 숨김 — 상단 툴바 제목 5회 연속 탭으로만 표시 */
+  body:not(.dev-mode) details.acc.debug-acc { display: none; }
   details.acc .acc-body { padding: 0 13px 13px; }
   .acc-count { font-family: var(--font-body); font-size: 11px; font-weight: 400; color: var(--ink-soft); }
 
@@ -349,6 +358,12 @@
   .month-col, .day-col { flex: 1 1 0; min-width: 0; text-align: center; }
   .mc-val, .dc-val { font-family: var(--font-rider); font-size: 17px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .mc-lab, .dc-lab { margin-top: 1px; font-size: 10.5px; color: var(--ink-soft); }
+  #dayRide { font-size: 15px; }
+  button.ride-edit {
+    border: none; background: transparent; color: var(--brand-dark);
+    font: inherit; font-size: 12px; padding: 2px 5px; margin-left: 1px;
+    cursor: pointer; touch-action: manipulation; line-height: 1; vertical-align: baseline;
+  }
   .mc-div, .dc-div { flex: 0 0 auto; width: 1px; height: 28px; background: var(--track); }
   .month-goal { margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--brand-dark); cursor: pointer; }
   .month-pace { margin-top: 1px; font-size: 10.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
@@ -589,6 +604,7 @@
             <div class="val ink" id="todayAmount">0원</div>
           </div>
         </div>
+        <div class="hero-ride" id="heroRideLine">⏱️ 오늘 운행 0분</div>
       </div>
 
       <div class="card">
@@ -606,7 +622,7 @@
         <div id="detectBox" class="detect-box">아직 감지된 정산이 없습니다. 배민커넥트·쿠팡이츠에서 <b>배달완료</b> 화면이 뜨면 금액을 읽어 자동으로 기록해요.</div>
       </div>
 
-      <details class="acc" id="shareDebug">
+      <details class="acc debug-acc" id="shareDebug">
         <summary>📡 화면 공유 · 캡처 상태</summary>
         <div class="acc-body">
           <div class="share-layout">
@@ -630,7 +646,7 @@
         </div>
       </details>
 
-      <details class="acc" id="ocrDetail">
+      <details class="acc debug-acc" id="ocrDetail">
         <summary>🔎 OCR 인식 텍스트 · 규칙</summary>
         <div class="acc-body">
           <div id="ocrText" aria-live="polite">OCR 결과 텍스트가 여기에 표시됩니다.</div>
@@ -638,7 +654,7 @@
         </div>
       </details>
 
-      <details class="acc" id="deviceInfo">
+      <details class="acc debug-acc" id="deviceInfo">
         <summary>📄 기기 · 브라우저</summary>
         <div class="acc-body">
           <div class="kv"><span class="k">getDisplayMedia</span><span class="v" id="supportBadge"><span class="badge wait">확인 중</span></span></div>
@@ -649,7 +665,7 @@
         </div>
       </details>
 
-      <details class="acc" id="logAcc">
+      <details class="acc debug-acc" id="logAcc">
         <summary>📜 실시간 로그 <span id="logCount" class="acc-count"></span></summary>
         <div class="acc-body">
           <div id="log" aria-live="polite"></div>
@@ -695,7 +711,7 @@
           <div class="dc-div"></div>
           <div class="day-col"><div class="dc-val" id="dayPer">-</div><div class="dc-lab">건당 평균</div></div>
           <div class="dc-div"></div>
-          <div class="day-col"><div class="dc-val" id="dayRide">-</div><div class="dc-lab">운행 시간</div></div>
+          <div class="day-col"><div class="dc-val" id="dayRide">-</div><div class="dc-lab">운행 시간 <button id="dayRideEditBtn" class="ride-edit" type="button" aria-label="운행 시간 직접 수정" title="운행 시간 직접 수정">✎</button></div></div>
         </div>
         <p class="hint center" id="ledgerHint">이 기기에 저장돼요.</p>
       </div>
@@ -769,7 +785,7 @@
 
       <div class="card">
         <h2>💾 백업 (JSON) 가져오기 / 내보내기</h2>
-        <p class="hint" style="margin-top:0">장부를 JSON(<code>{ "2026-12-01": [pays…] }</code> 또는 <code>pays</code> 배열)으로 내보내고, 붙여넣거나 파일로 골라 현재 장부에 합칩니다. 이미 있는 기록은 건너뛰어요.</p>
+        <p class="hint" style="margin-top:0">장부를 JSON(<code>{ "2026-12-01": { "pays": […], "m": 120 } }</code> · <code>m</code>은 운행 분)으로 내보내고, 붙여넣거나 파일로 골라 현재 장부에 합칩니다. 예전 <code>{ "2026-12-01": [pays…] }</code> 배열 형식도 그대로 읽고, 이미 있는 기록은 건너뛰어요.</p>
         <textarea id="backupText" class="backup-text" rows="4" placeholder='{"2026-12-01": [{"a": 3000, "t": 1764572400000, "k": "AUTO", "m": "배달료"}]}' aria-label="백업 JSON"></textarea>
         <div class="btn-row">
           <button id="backupImportBtn" class="btn btn-primary" type="button">📋 붙여넣은 JSON 합치기</button>
@@ -962,6 +978,7 @@
   function switchTab(name) {
     if (!panels[name]) return;
     currentTab = name;
+    titleTapCount = 0;
     var pt = $('pageTitle');
     if (pt) pt.textContent = (name === 'ledger') ? '📅 배달장부' : (name === 'gps' ? '🛵 운행 정보' : '🛵 콜다오');
     tabButtons.forEach(function (b) {
@@ -983,6 +1000,40 @@
     b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
   });
   $('acctPill').addEventListener('click', function () { switchTab('ledger'); });
+
+  // ============ 개발자 진단 모드 (상단 툴바 제목 '🛵 콜다오' 5회 연속 탭) ============
+  // 기본 화면에서는 디버그 아코디언 4개(화면 공유·OCR·기기·로그)를 숨기고,
+  // 개발자 진단 모드일 때만 보여줍니다.
+  var devMode = false;
+  var titleTapCount = 0;
+  var titleTapTimer = null;
+  function setDevMode(on) {
+    devMode = !!on;
+    document.body.classList.toggle('dev-mode', devMode);
+    if (!devMode) {
+      ['shareDebug', 'ocrDetail', 'deviceInfo', 'logAcc'].forEach(function (id) {
+        var el = $(id); if (el) el.open = false;
+      });
+    }
+    toast(devMode ? '🛠️ 개발자 진단 모드 켜짐' : '🛠️ 개발자 진단 모드 꺼짐', 1800);
+    log('🛠️ 개발자 진단 모드 ' + (devMode ? '켜짐' : '꺼짐'), 'info');
+  }
+  (function initDevModeTap() {
+    var titleEl = $('pageTitle');
+    if (!titleEl) return;
+    titleEl.style.cursor = 'default';
+    titleEl.addEventListener('click', function () {
+      if (currentTab !== 'share') return;
+      titleTapCount++;
+      if (titleTapTimer) clearTimeout(titleTapTimer);
+      titleTapTimer = setTimeout(function () { titleTapCount = 0; titleTapTimer = null; }, 1500);
+      if (titleTapCount >= 5) {
+        titleTapCount = 0;
+        if (titleTapTimer) { clearTimeout(titleTapTimer); titleTapTimer = null; }
+        setDevMode(!devMode);
+      }
+    });
+  })();
 
   // ============ 기기 정보 ============
   var supported = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
@@ -1181,8 +1232,10 @@
     setTrackState('ended');
     log('⛔ 트랙 ended 이벤트 발생 · ' + fmtClockMs(now), 'err');
     stopCaptureLoop();
-    startBtn.disabled = false;
-    stopBtn.disabled = true;
+    cleanupStream();
+    // 스트림이 끝나면 운행 타이머도 종료하고 경과 시간을 저장합니다.
+    if (rideSession.active) endRideSession('화면 공유 트랙 종료');
+    updateRideUI();
   }
   function onTrackMute() {
     log('트랙 mute 이벤트 (백그라운드 전환 등)', 'warn');
@@ -1204,13 +1257,13 @@
   }
 
   startBtn.addEventListener('click', function () {
-    var sd = $('shareDebug'); if (sd) sd.open = true;
+    // 운행 타이머는 화면 공유 가능 여부·권한 결과와 관계없이 '운행 시작'을 누르는 순간부터 셉니다.
+    if (!rideSession.active) startRideSession('운행 시작 버튼');
     if (stream) return;
-    startBtn.disabled = true;
     log('▶ 화면 공유 시작 요청');
     if (!supported) {
-      log('이 브라우저에서는 navigator.mediaDevices.getDisplayMedia를 사용할 수 없습니다.', 'err');
-      startBtn.disabled = false;
+      log('이 브라우저에서는 navigator.mediaDevices.getDisplayMedia를 사용할 수 없습니다. (운행 시간 타이머만 동작)', 'warn');
+      updateRideUI();
       return;
     }
     requestDisplayMedia().then(function (s) {
@@ -1222,7 +1275,7 @@
       if (!videoTrack) {
         log('비디오 트랙이 없습니다.', 'err');
         cleanupStream();
-        startBtn.disabled = false;
+        updateRideUI();
         return;
       }
 
@@ -1241,8 +1294,7 @@
 
       setTrackState(videoTrack.readyState === 'live' ? 'live' : videoTrack.readyState);
       $('endedAt').textContent = '-';
-      startBtn.disabled = true;
-      stopBtn.disabled = false;
+      updateRideUI();
 
       var onLoaded = function () {
         updateResolution();
@@ -1262,24 +1314,23 @@
       } else {
         log('✖ getDisplayMedia 실패 · ' + name + ': ' + msg, 'err');
       }
-      startBtn.disabled = false;
-      stopBtn.disabled = true;
+      updateRideUI();
     });
   });
 
   stopBtn.addEventListener('click', function () {
-    log('■ 공유 중지 버튼');
+    log('■ 운행 종료 버튼');
     cleanupStream();
     setTrackState('stopped');
-    startBtn.disabled = false;
-    stopBtn.disabled = true;
+    if (rideSession.active) endRideSession('운행 종료 버튼');
+    updateRideUI();
   });
 
   // ============================================================================
   // 장부 (localStorage + Firestore users/{uid}/days/{yyyy-MM-dd})
   //   안드로이드 콜다오 SyncPayload v1 과 같은 하루치 JSON 모양:
   //   { v:1, date, day:{...}, adjust:{...}, pays:[{i,t,a,k,m,c,n,l,p}], missions:[...], revenue:[...] }
-  //   - 이 웹앱은 pays(정산 줄)만 추가/삭제하고 나머지 필드는 그대로 보존합니다.
+  //   - 이 웹앱은 pays(정산 줄) 추가/삭제와 day.m(운행 시간, ms) 갱신만 하고 나머지 필드는 그대로 보존합니다.
   // ============================================================================
 
   var localEntries = [];     // 이 기기에만 저장된 기록 (비로그인/오프라인)
@@ -1460,6 +1511,353 @@
   function shortUid() {
     if (!cloud.uid) return '-';
     return cloud.uid.slice(0, 4) + '…' + cloud.uid.slice(-3);
+  }
+
+  // ============================================================================
+  // 운행 시간 타이머 · 시급 (안드로이드 baemin-rate-tracker v1.53 규칙)
+  //   - day.m 은 밀리초(ms) — SyncPayload 의 day.ridingMillis 와 같은 단위·같은 필드
+  //   - 표시: RideSession.format 과 같은 '0분' / '1시간 20분' / '152시간 32분'
+  //   - 시급: SettlementMath.shownHourly — 수익 ÷ (운행분 ÷ 60), 1분 미만·0원이면 '-', 100원 단위 반올림
+  //   - 로컬(비로그인): localStorage coldao_ios_ride_days_v1 { date: ms }
+  //   - 로그인: Firestore users/{uid}/days/{date} json.day.m (ms) 에 증분을 더하며
+  //     기존 day 필드(a·r·x·c…)와 나머지 필드는 그대로 보존
+  // ============================================================================
+  var RIDE_LOCAL_KEY = 'coldao_ios_ride_days_v1';
+  var RIDE_PENDING_KEY = 'coldao_ios_ride_pending_v1';
+  var RIDE_SESSION_KEY = 'coldao_ios_ride_session_v1';
+  var localRideDays = {};        // { 'YYYY-MM-DD': 운행 ms }  (이 기기 저장)
+  var pendingRide = [];          // [{ uid, date, deltaMs }]   (Firestore 저장 대기)
+  var rideSession = { active: false, startedAt: 0, savedMs: 0 };
+  var rideTickTimer = null;
+
+  function fmtRideDuration(ms) {
+    var totalMinutes = Math.floor(Math.max(0, Number(ms) || 0) / 60000);
+    var hours = Math.floor(totalMinutes / 60);
+    var minutes = totalMinutes % 60;
+    if (hours > 0 && minutes > 0) return hours + '시간 ' + minutes + '분';
+    if (hours > 0) return hours + '시간';
+    return minutes + '분';
+  }
+  function fmtHms(ms) {
+    var s = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
+    return pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor((s % 3600) / 60)) + ':' + pad2(s % 60);
+  }
+  // 안드로이드 SettlementMath.shownHourly 와 같은 규칙: 분 단위로 끊어 계산 + 100원 단위 반올림
+  function shownHourly(totalIncome, rideMs) {
+    if (!(totalIncome > 0) || !(rideMs >= 60000)) return 0;
+    var minutes = Math.floor(rideMs / 60000);
+    if (minutes <= 0) return 0;
+    var raw = Math.round(totalIncome * 60 / minutes);
+    if (raw <= 0 || raw > 1000000) return 0;
+    return Math.floor((raw + 50) / 100) * 100;
+  }
+  function fmtHourly(totalIncome, rideMs) {
+    var h = shownHourly(totalIncome, rideMs);
+    return h > 0 ? fmtWon(h) : '-';
+  }
+
+  function loadLocalRideDays() {
+    try {
+      var raw = localStorage.getItem(RIDE_LOCAL_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      var out = {};
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+        Object.keys(obj).forEach(function (d) {
+          var v = Number(obj[d]);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d) && isFinite(v) && v > 0) out[d] = v;
+        });
+      }
+      localRideDays = out;
+    } catch (e) { localRideDays = {}; }
+  }
+  function saveLocalRideDays() {
+    try { localStorage.setItem(RIDE_LOCAL_KEY, JSON.stringify(localRideDays)); } catch (e) {}
+  }
+  function loadPendingRide() {
+    try {
+      var raw = localStorage.getItem(RIDE_PENDING_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      pendingRide = Array.isArray(arr) ? arr.filter(function (p) {
+        return p && typeof p === 'object' && p.date && Number(p.deltaMs) > 0;
+      }).map(function (p) {
+        return { uid: String(p.uid || ''), date: String(p.date).slice(0, 10), deltaMs: Math.round(Number(p.deltaMs) || 0) };
+      }) : [];
+    } catch (e) { pendingRide = []; }
+  }
+  function savePendingRide() {
+    try { localStorage.setItem(RIDE_PENDING_KEY, JSON.stringify(pendingRide)); } catch (e) {}
+  }
+  function saveRideSession() {
+    try {
+      if (rideSession.active) localStorage.setItem(RIDE_SESSION_KEY, JSON.stringify(rideSession));
+      else localStorage.removeItem(RIDE_SESSION_KEY);
+    } catch (e) {}
+  }
+
+  function cloudRideMs(date) {
+    if (!cloud.signedIn) return 0;
+    var d = cloud.days && cloud.days[date];
+    var m = d && d.json && d.json.day ? Number(d.json.day.m) : 0;
+    return (isFinite(m) && m > 0) ? m : 0;
+  }
+  function pendingRideMs(date) {
+    var sum = 0;
+    pendingRide.forEach(function (p) {
+      if (p && p.uid === cloud.uid && p.date === date) sum += Number(p.deltaMs) || 0;
+    });
+    return sum;
+  }
+  function liveRideDeltaMs() {
+    if (!rideSession.active) return 0;
+    return Math.max(0, Date.now() - rideSession.startedAt - rideSession.savedMs);
+  }
+  function rideMsForDate(date) {
+    date = String(date || '').slice(0, 10);
+    var total = (Number(localRideDays[date]) || 0) + cloudRideMs(date) + pendingRideMs(date);
+    if (rideSession.active && date === dateKey()) total += liveRideDeltaMs();
+    return Math.max(0, total);
+  }
+  function monthRideMs(year, month) {
+    var prefix = year + '-' + pad2(month);
+    var seen = {};
+    Object.keys(localRideDays).forEach(function (d) { if (d.indexOf(prefix) === 0) seen[d] = 1; });
+    if (cloud.signedIn) {
+      Object.keys(cloud.days || {}).forEach(function (d) { if (d.indexOf(prefix) === 0) seen[d] = 1; });
+      pendingRide.forEach(function (p) {
+        if (p && p.uid === cloud.uid && String(p.date).indexOf(prefix) === 0) seen[p.date] = 1;
+      });
+    }
+    if (rideSession.active && dateKey().indexOf(prefix) === 0) seen[dateKey()] = 1;
+    var total = 0;
+    Object.keys(seen).forEach(function (d) { total += rideMsForDate(d); });
+    return total;
+  }
+
+  // 운행 시간 증분(ms)을 그 날짜 저장소에 더합니다. (로그인 상태면 Firestore 대기열 → 즉시 업로드)
+  function addRideDelta(date, deltaMs) {
+    deltaMs = Math.round(Number(deltaMs) || 0);
+    if (deltaMs <= 0) return;
+    if (cloud.signedIn && fb && cloud.uid) {
+      pendingRide.push({ uid: cloud.uid, date: date, deltaMs: deltaMs });
+      savePendingRide();
+      flushPending();
+    } else {
+      localRideDays[date] = (Number(localRideDays[date]) || 0) + deltaMs;
+      saveLocalRideDays();
+    }
+    renderLedger();
+    updateHeroRideLine();
+  }
+
+  function mergeRideIntoCache(date, deltaMs) {
+    var d = cloud.days[date];
+    if (!d) { d = { updatedAt: 0, json: { v: 1, date: date, pays: [] } }; cloud.days[date] = d; }
+    if (!d.json || typeof d.json !== 'object') d.json = { v: 1, date: date, pays: [] };
+    if (!d.json.day || typeof d.json.day !== 'object') d.json.day = { a: 0, r: 0, x: 0, c: 0, m: 0 };
+    d.json.day.m = Math.max(0, Math.round((Number(d.json.day.m) || 0) + (Number(deltaMs) || 0)));
+    d.updatedAt = Date.now();
+  }
+
+  // 하루치 문서에 운행 시간(ms)을 증분으로 더합니다. (Android 가 같은 사이에 쓴 값도 보존)
+  function pushRideDeltaToCloud(date, deltaMs) {
+    var fsMod = fb.fsMod;
+    var dayRef = fsMod.doc(fb.db, 'users', cloud.uid, 'days', date);
+    var headRef = fsMod.doc(fb.db, 'users', cloud.uid);
+    return fsMod.runTransaction(fb.db, function (tx) {
+      return tx.get(dayRef).then(function (daySnap) {
+        return tx.get(headRef).then(function (headSnap) {
+          var obj = null;
+          if (daySnap.exists()) {
+            var raw = daySnap.data().json;
+            if (typeof raw === 'string') { try { obj = JSON.parse(raw); } catch (e) { obj = null; } }
+            else if (raw && typeof raw === 'object') obj = raw;
+          }
+          if (!obj || typeof obj !== 'object') obj = { v: 1, date: date, pays: [] };
+          if (!obj.date) obj.date = date;
+          if (!Array.isArray(obj.pays)) obj.pays = [];
+          if (!obj.day || typeof obj.day !== 'object') obj.day = { a: 0, r: 0, x: 0, c: 0, m: 0 };
+          obj.day.m = Math.max(0, Math.round((Number(obj.day.m) || 0) + deltaMs));
+          var now = Date.now();
+          var prevDayAt = daySnap.exists() ? (Number(daySnap.data().updatedAt) || 0) : 0;
+          var dayAt = Math.max(now, prevDayAt + 1);
+          var prevHead = headSnap.exists() ? (Number(headSnap.data().daysUpdatedAt) || 0) : 0;
+          var headAt = Math.max(dayAt, prevHead + 1);
+          tx.set(dayRef, { updatedAt: Math.round(dayAt), json: JSON.stringify(obj) });
+          tx.set(headRef, { daysUpdatedAt: Math.round(headAt), updatedAt: Math.round(now), schema: 1 }, { merge: true });
+        });
+      });
+    });
+  }
+
+  // 수기 수정: 그 날짜의 운행 시간을 이 값(ms)으로 맞춥니다. (기존 day 필드 보존)
+  function pushSetRideToCloud(date, totalMs) {
+    var fsMod = fb.fsMod;
+    var dayRef = fsMod.doc(fb.db, 'users', cloud.uid, 'days', date);
+    var headRef = fsMod.doc(fb.db, 'users', cloud.uid);
+    return fsMod.runTransaction(fb.db, function (tx) {
+      return tx.get(dayRef).then(function (daySnap) {
+        return tx.get(headRef).then(function (headSnap) {
+          var obj = null;
+          if (daySnap.exists()) {
+            var raw = daySnap.data().json;
+            if (typeof raw === 'string') { try { obj = JSON.parse(raw); } catch (e) { obj = null; } }
+            else if (raw && typeof raw === 'object') obj = raw;
+          }
+          if (!obj || typeof obj !== 'object') obj = { v: 1, date: date, pays: [] };
+          if (!obj.date) obj.date = date;
+          if (!Array.isArray(obj.pays)) obj.pays = [];
+          if (!obj.day || typeof obj.day !== 'object') obj.day = { a: 0, r: 0, x: 0, c: 0, m: 0 };
+          obj.day.m = Math.max(0, Math.round(Number(totalMs) || 0));
+          var now = Date.now();
+          var prevDayAt = daySnap.exists() ? (Number(daySnap.data().updatedAt) || 0) : 0;
+          var dayAt = Math.max(now, prevDayAt + 1);
+          var prevHead = headSnap.exists() ? (Number(headSnap.data().daysUpdatedAt) || 0) : 0;
+          var headAt = Math.max(dayAt, prevHead + 1);
+          tx.set(dayRef, { updatedAt: Math.round(dayAt), json: JSON.stringify(obj) });
+          tx.set(headRef, { daysUpdatedAt: Math.round(headAt), updatedAt: Math.round(now), schema: 1 }, { merge: true });
+        });
+      });
+    });
+  }
+
+  function setRideCacheTotal(date, totalMs) {
+    var d = cloud.days[date];
+    if (!d) { d = { updatedAt: 0, json: { v: 1, date: date, pays: [] } }; cloud.days[date] = d; }
+    if (!d.json || typeof d.json !== 'object') d.json = { v: 1, date: date, pays: [] };
+    if (!d.json.day || typeof d.json.day !== 'object') d.json.day = { a: 0, r: 0, x: 0, c: 0, m: 0 };
+    d.json.day.m = Math.max(0, Math.round(Number(totalMs) || 0));
+    d.updatedAt = Date.now();
+  }
+
+  // 운행 세션(타이머) --------------------------------------------------------
+  function persistRideProgress(force) {
+    if (!rideSession.active) return 0;
+    var now = Date.now();
+    var elapsed = Math.max(0, now - rideSession.startedAt);
+    var delta = elapsed - rideSession.savedMs;
+    if (delta <= 0) return 0;
+    if (!force && delta < 60000) return 0;   // 평소엔 1분마다 저장
+    var date = dateKey(new Date(now));
+    rideSession.savedMs = elapsed;
+    saveRideSession();
+    addRideDelta(date, delta);
+    return delta;
+  }
+  function rideTick() {
+    if (!rideSession.active) return;
+    var elapsed = Math.max(0, Date.now() - rideSession.startedAt);
+    if (elapsed - rideSession.savedMs >= 60000) persistRideProgress(false);
+    updateHeroStatus();
+    updateHeroRideLine();
+  }
+  function startRideTick() {
+    stopRideTick();
+    rideTickTimer = setInterval(rideTick, 1000);
+  }
+  function stopRideTick() {
+    if (rideTickTimer !== null) { clearInterval(rideTickTimer); rideTickTimer = null; }
+  }
+  function updateHeroRideLine() {
+    var el = $('heroRideLine');
+    if (!el) return;
+    el.textContent = '⏱️ 오늘 운행 ' + fmtRideDuration(rideMsForDate(dateKey()));
+  }
+  function updateRideUI() {
+    var riding = !!rideSession.active;
+    if (startBtn) startBtn.disabled = riding || !!stream;
+    if (stopBtn) stopBtn.disabled = !(riding || !!stream);
+    updateHeroStatus();
+    updateHeroRideLine();
+  }
+  function startRideSession(reason) {
+    if (rideSession.active) return;
+    rideSession = { active: true, startedAt: Date.now(), savedMs: 0 };
+    saveRideSession();
+    startRideTick();
+    updateRideUI();
+    renderLedger();
+    log('▶ 운행 타이머 시작 · ' + fmtClock(new Date(rideSession.startedAt)) + (reason ? ' (' + reason + ')' : ''), 'ok');
+  }
+  function endRideSession(reason) {
+    if (!rideSession.active) return;
+    var now = Date.now();
+    var elapsed = Math.max(0, now - rideSession.startedAt);
+    var delta = elapsed - rideSession.savedMs;
+    var date = dateKey(new Date(now));
+    stopRideTick();
+    rideSession.active = false;
+    rideSession.startedAt = 0;
+    rideSession.savedMs = 0;
+    saveRideSession();   // 세션 키 삭제
+    if (delta > 0) addRideDelta(date, delta);
+    updateRideUI();
+    renderLedger();
+    log('■ 운행 타이머 종료 · 경과 ' + fmtHms(elapsed) + (reason ? ' (' + reason + ')' : '') + ' · 오늘 누적 ' + fmtRideDuration(rideMsForDate(dateKey())), 'ok');
+  }
+  function loadRideSession() {
+    try {
+      var raw = localStorage.getItem(RIDE_SESSION_KEY);
+      var s = raw ? JSON.parse(raw) : null;
+      if (s && s.active && Number(s.startedAt) > 0) {
+        rideSession = { active: true, startedAt: Number(s.startedAt), savedMs: Math.max(0, Number(s.savedMs) || 0) };
+        startRideTick();
+        updateRideUI();
+        log('⏱️ 진행 중이던 운행 타이머 복구 · 시작 ' + fmtDateTime(rideSession.startedAt), 'info');
+      }
+    } catch (e) {}
+  }
+
+  // 날짜별 운행 시간 직접 수정 (분 입력)
+  function setDayRideMillis(date, totalMs, silent) {
+    date = String(date || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    totalMs = Math.max(0, Math.round(Number(totalMs) || 0));
+    // 운행 중인 날짜를 직접 수정할 때: 지금까지 안 저장된 시간을 먼저 반영해 이중 계산을 막습니다.
+    if (rideSession.active && date === dateKey()) persistRideProgress(true);
+    if (cloud.uid) {
+      pendingRide = pendingRide.filter(function (p) { return !(p && p.uid === cloud.uid && p.date === date); });
+      savePendingRide();
+    }
+    function done() {
+      if (!silent) toast('✅ ' + prettyDateKo(date) + ' 운행 시간 ' + fmtRideDuration(totalMs));
+      log('⏱️ 운행 시간 직접 수정 · ' + prettyDateKo(date) + ' · ' + fmtRideDuration(totalMs), 'ok');
+      renderLedger();
+      updateHeroRideLine();
+    }
+    if (cloud.signedIn && fb) {
+      // 계정 장부에서는 Firestore day.m 이 기준 — 이 기기의 같은 날짜 로컬 값은 비웁니다.
+      if (localRideDays[date]) { delete localRideDays[date]; saveLocalRideDays(); }
+      renderLedger();
+      return pushSetRideToCloud(date, totalMs).then(function () {
+        setRideCacheTotal(date, totalMs);
+        done();
+        return true;
+      }).catch(function (err) {
+        log('☁️ 운행 시간 수정 실패 · ' + errText(err), 'err');
+        toast('운행 시간을 저장하지 못했어요 · ' + errText(err));
+        return false;
+      });
+    }
+    if (totalMs > 0) localRideDays[date] = totalMs;
+    else delete localRideDays[date];
+    saveLocalRideDays();
+    done();
+    return true;
+  }
+  function editDayRide() {
+    ensureLedgerViewInit();
+    var date = ledgerSelectedDate || dateKey();
+    if (date > dateKey()) { toast('오늘 이후 날짜는 수정할 수 없어요', 1800); return; }
+    var curMin = Math.floor(rideMsForDate(date) / 60000);
+    var raw = window.prompt(prettyDateKo(date) + ' 운행 시간을 분 단위로 입력하세요 (0이면 지움)', String(curMin));
+    if (raw === null) return;
+    var txt = String(raw).trim();
+    if (!txt) return;
+    var digits = txt.replace(/[^0-9]/g, '');
+    if (!digits) { toast('분을 숫자로 넣어 주세요', 1800); return; }
+    var mins = parseInt(digits, 10);
+    if (!isFinite(mins) || mins < 0 || mins > 24 * 60 * 31) { toast('시간이 너무 커요 · 분 단위로 넣어 주세요', 2000); return; }
+    setDayRideMillis(date, mins * 60000);
   }
 
   // ---- 배달장부 월간 달력 상태·도우미 (LedgerActivity.kt / LedgerDayAdapter.kt 기준) ----
@@ -1653,11 +2051,13 @@
     // 홈 탭의 오늘 수익 (항상 오늘 기준, 전체 기록)
     $('todayCount').textContent = String(s.todayCount);
     $('todayAmount').textContent = fmtWon(s.todayAmount);
+    updateHeroRideLine();
 
     // ① 이번 달 운행내역 카드
+    var monthRide = monthRideMs(ledgerView.year, ledgerView.month);
     $('monthRevenue').textContent = fmtWon(monthAmount);
-    $('monthSub').textContent = '완료 ' + monthCount + '건';
-    $('monthHourly').textContent = '-';
+    $('monthSub').textContent = '완료 ' + monthCount + '건 · 누적 운행 ' + fmtRideDuration(monthRide);
+    $('monthHourly').textContent = fmtHourly(monthAmount, monthRide);
     $('monthPer').textContent = monthCount > 0 ? fmtWon(Math.round(monthAmount / monthCount)) : '-';
     var gl = $('monthGoalLine'), pl = $('monthPaceLine');
     if (monthlyGoal > 0) {
@@ -1685,9 +2085,10 @@
     if (incomeLab) incomeLab.textContent = (sel === today) ? '오늘 수익' : '그날 수익';
     $('ledgerTodayCount').textContent = String(selDay.count);
     $('ledgerTodayAmount').textContent = fmtWon(selDay.amount);
-    $('dayHourly').textContent = '-';
+    var selRide = rideMsForDate(sel);
+    $('dayHourly').textContent = fmtHourly(selDay.amount, selRide);
     $('dayPer').textContent = selDay.count > 0 ? fmtWon(Math.round(selDay.amount / selDay.count)) : '-';
-    $('dayRide').textContent = '-';
+    $('dayRide').textContent = selRide >= 60000 ? fmtRideDuration(selRide) : '-';
 
     var mtl = $('manualDateLabel');
     if (mtl) mtl.textContent = '📅 ' + prettyDateKo(sel) + (sel === today ? ' · 오늘' : '') + '에 추가';
@@ -2026,7 +2427,8 @@
   function flushPending() {
     if (!cloud.signedIn || !fb || cloud.flushing) return Promise.resolve();
     var mine = pendingEntries.filter(function (p) { return p.uid === cloud.uid; });
-    if (!mine.length) return Promise.resolve();
+    var mineRide = pendingRide.filter(function (p) { return p && p.uid === cloud.uid; });
+    if (!mine.length && !mineRide.length) return Promise.resolve();
     cloud.flushing = true;
     updateAuthUI();
     var failed = false;
@@ -2045,6 +2447,23 @@
           failed = true;
           cloud.error = errText(err);
           log('☁️ 저장 실패 — 기기에 대기 중 · 연결되면 다시 시도 · ' + cloud.error, 'warn');
+        });
+      });
+    });
+    mineRide.forEach(function (item) {
+      chain = chain.then(function () {
+        if (failed) return;
+        return pushRideDeltaToCloud(item.date, item.deltaMs).then(function () {
+          pendingRide = pendingRide.filter(function (x) { return x !== item; });
+          savePendingRide();
+          mergeRideIntoCache(item.date, item.deltaMs);
+          cloud.error = '';
+          cloud.status = 'ready';
+          log('☁️ Firestore 운행 시간 저장 · ' + fmtRideDuration(item.deltaMs) + ' · ' + item.date, 'ok');
+        }).catch(function (err) {
+          failed = true;
+          cloud.error = errText(err);
+          log('☁️ 운행 시간 저장 실패 — 기기에 대기 중 · 연결되면 다시 시도 · ' + cloud.error, 'warn');
         });
       });
     });
@@ -2200,6 +2619,7 @@
   $('calTodayBtn').addEventListener('click', function () { goLedgerToday(); });
   $('goalBtn').addEventListener('click', editMonthlyGoal);
   $('monthGoalLine').addEventListener('click', editMonthlyGoal);
+  $('dayRideEditBtn').addEventListener('click', function () { editDayRide(); });
   $('monthGoalLine').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editMonthlyGoal(); }
   });
@@ -2265,16 +2685,31 @@
     el.className = 'auth-msg' + (ok ? ' ok' : '');
   }
 
+  // 내보내기 모양: { "YYYY-MM-DD": { "pays": [pays…], "m": 운행 분 } }
+  // 가져오기는 예전 단순 배열 { "YYYY-MM-DD": [pays…] } 도 그대로 받습니다.
   function ledgerExportObject() {
-    var out = {};
+    var paysByDate = {};
+    var dates = {};
     allEntries().forEach(function (e) {
       var d = String(e.date || '');
       if (!d) return;
-      if (!out[d]) out[d] = [];
-      out[d].push(payFromEntry(e));
+      if (!paysByDate[d]) paysByDate[d] = [];
+      paysByDate[d].push(payFromEntry(e));
+      dates[d] = 1;
     });
-    Object.keys(out).forEach(function (d) {
-      out[d].sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
+    Object.keys(localRideDays || {}).forEach(function (d) { if (Number(localRideDays[d]) > 0) dates[d] = 1; });
+    if (cloud.signedIn) {
+      Object.keys(cloud.days || {}).forEach(function (d) { if (cloudRideMs(d) > 0) dates[d] = 1; });
+    }
+    pendingRide.forEach(function (p) { if (p && p.uid === cloud.uid && p.date) dates[p.date] = 1; });
+    if (rideSession.active) dates[dateKey()] = 1;
+    var out = {};
+    Object.keys(dates).sort().forEach(function (d) {
+      var arr = paysByDate[d] || [];
+      arr.sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
+      var mins = Math.floor(rideMsForDate(d) / 60000);
+      if (!arr.length && mins <= 0) return;
+      out[d] = { pays: arr, m: mins };
     });
     return out;
   }
@@ -2358,24 +2793,88 @@
         });
       } else {
         Object.keys(obj).forEach(function (k) {
-          if (DATE_RE.test(k)) addDayArray(k, obj[k]);
+          if (!DATE_RE.test(k)) return;
+          var v = obj[k];
+          if (Array.isArray(v)) { addDayArray(k, v); return; }
+          if (v && typeof v === 'object') {
+            if (Array.isArray(v.pays)) addDayArray(k, v.pays);
+            else if (v.json) {
+              var j = v.json;
+              if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { j = null; } }
+              if (j && Array.isArray(j.pays)) addDayArray(k, j.pays);
+            }
+          }
         });
       }
     }
     return out;
   }
 
+  // 백업 JSON에서 날짜별 운행 분(m)을 모읍니다. (단위: 분)
+  //  - { "2026-12-01": { "pays": [...], "m": 120 } }  ← 이 웹앱 내보내기 (m = 분)
+  //  - { "days": { "2026-12-01": { "json": { "day": { "m": 7200000 } } } } }  ← Firestore 덤프 (day.m = ms)
+  //  - { "rideMinutes": { "2026-12-01": 120 } }
+  function collectImportRides(text) {
+    var out = {};
+    var src = String(text || '').trim();
+    if (!src) return out;
+    var obj;
+    try { obj = JSON.parse(src); } catch (e) { return out; }
+    var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+    function putMin(date, minutes) {
+      var d = String(date || '').slice(0, 10);
+      var n = Math.round(Number(minutes));
+      if (!DATE_RE.test(d) || !isFinite(n) || n <= 0) return;
+      if (!out[d] || n > out[d]) out[d] = n;
+    }
+    function putMs(date, ms) {
+      var n = Number(ms);
+      if (!isFinite(n) || n <= 0) return;
+      putMin(date, Math.floor(n / 60000));
+    }
+    function fromJson(date, j) {
+      if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { j = null; } }
+      if (!j || typeof j !== 'object') return;
+      if (j.day && typeof j.day === 'object') putMs(date, j.day.m);   // Firestore day json: day.m = ms
+      if (typeof j.m === 'number' && !j.day) putMin(date, j.m);       // 날짜별 m = 분
+    }
+    function fromValue(date, v) {
+      if (Array.isArray(v) || !v || typeof v !== 'object') return;
+      if (v.json) fromJson(date, v.json);
+      if (v.day && typeof v.day === 'object') putMs(date, v.day.m);
+      if (typeof v.m === 'number' && !v.day) putMin(date, v.m);
+    }
+    if (Array.isArray(obj)) {
+      obj.forEach(function (e) { if (e && typeof e === 'object') fromValue(String(e.date || e.d || '').slice(0, 10), e); });
+      return out;
+    }
+    if (!obj || typeof obj !== 'object') return out;
+    if (obj.days && typeof obj.days === 'object') {
+      Object.keys(obj.days).forEach(function (d) { fromValue(d, obj.days[d]); });
+    }
+    if (obj.rideMinutes && typeof obj.rideMinutes === 'object') {
+      Object.keys(obj.rideMinutes).forEach(function (d) { putMin(d, obj.rideMinutes[d]); });
+    }
+    Object.keys(obj).forEach(function (k) {
+      if (DATE_RE.test(k)) fromValue(k, obj[k]);
+    });
+    return out;
+  }
+
   function importLedgerJson(text) {
     var items;
+    var rides;
     try {
       items = collectImportPays(text);
+      rides = collectImportRides(text);
     } catch (e) {
       setBackupMsg('❌ ' + (e && e.message ? e.message : String(e)), false);
       log('💾 백업 가져오기 실패 · ' + (e && e.message ? e.message : String(e)), 'err');
       return false;
     }
-    if (!items.length) {
-      setBackupMsg('❌ 합칠 기록을 찾지 못했어요. { "2026-12-01": [pays…] } 형식인지 확인해 주세요', false);
+    var rideDates = Object.keys(rides);
+    if (!items.length && !rideDates.length) {
+      setBackupMsg('❌ 합칠 기록을 찾지 못했어요. { "2026-12-01": [pays…] } 또는 { "2026-12-01": { "pays": […], "m": 120 } } 형식인지 확인해 주세요', false);
       return false;
     }
     var existingId = {};
@@ -2411,7 +2910,16 @@
       if (localEntries.length > 4000) localEntries.length = 4000;
       saveLocal();
     }
-    var msg = '✅ ' + added + '건 합침' + (skipped ? ' · 이미 있는 ' + skipped + '건은 건너뜀' : '') + (useCloud ? ' · 계정에 저장 중' : ' · 내 기기에 저장');
+    // 운행 시간(분) — 백업에 있는 날짜만, 지금 값보다 클 때만 반영(이미 있는 기록을 줄이지 않음)
+    var rideApplied = 0;
+    rideDates.forEach(function (d) {
+      var haveMin = Math.floor(rideMsForDate(d) / 60000);
+      if (rides[d] > haveMin) {
+        setDayRideMillis(d, rides[d] * 60000, true);
+        rideApplied++;
+      }
+    });
+    var msg = '✅ ' + added + '건 합침' + (skipped ? ' · 이미 있는 ' + skipped + '건은 건너뜀' : '') + (rideApplied ? ' · 운행 시간 ' + rideApplied + '일 반영' : '') + (useCloud ? ' · 계정에 저장 중' : ' · 내 기기에 저장');
     setBackupMsg(msg, true);
     toast(msg, 2400);
     log('💾 백업 가져오기 · ' + msg, 'ok');
@@ -2422,9 +2930,16 @@
   function exportLedgerJson() {
     var obj = ledgerExportObject();
     var days = Object.keys(obj).length;
-    var count = 0;
-    Object.keys(obj).forEach(function (d) { count += obj[d].length; });
-    if (!count) {
+    var count = 0, rideDays = 0;
+    Object.keys(obj).forEach(function (d) {
+      var v = obj[d];
+      if (Array.isArray(v)) count += v.length;
+      else if (v && typeof v === 'object') {
+        if (Array.isArray(v.pays)) count += v.pays.length;
+        if (Number(v.m) > 0) rideDays++;
+      }
+    });
+    if (!days) {
       setBackupMsg('내보낼 장부 기록이 없어요', false);
       return;
     }
@@ -2443,7 +2958,7 @@
     } catch (e) {
       log('💾 파일 저장 실패(텍스트로 복사 가능) · ' + (e && e.message ? e.message : String(e)), 'warn');
     }
-    var msg = '✅ ' + days + '일 · ' + count + '건을 JSON으로 내보냈어요 (파일 저장 + 아래 텍스트 복사 가능)';
+    var msg = '✅ ' + days + '일 · ' + count + '건' + (rideDays ? ' · 운행 시간 ' + rideDays + '일' : '') + '을 JSON으로 내보냈어요 (파일 저장 + 아래 텍스트 복사 가능)';
     setBackupMsg(msg, true);
     log('💾 백업 내보내기 · ' + days + '일 · ' + count + '건', 'ok');
   }
@@ -2483,13 +2998,25 @@
   var ocrInitPromise = null;
   var lastOcrText = '';
 
+  var ocrHeroState = { kind: '', text: '운행 대기 중' };
+  // 히어로 카드 상태 줄 — 운행 타이머가 돌면 '운행 중 · HH:MM:SS', 아니면 OCR 상태
+  function updateHeroStatus() {
+    var hd = $('heroDot'), ht = $('heroStatusText');
+    if (!hd || !ht) return;
+    if (rideSession.active) {
+      var elapsed = Math.max(0, Date.now() - rideSession.startedAt);
+      hd.className = 'dot on';
+      ht.textContent = '운행 중 · ' + fmtHms(elapsed);
+      return;
+    }
+    hd.className = 'dot' + (ocrHeroState.kind === 'ok' ? ' on' : (ocrHeroState.kind === 'wait' ? ' wait' : (ocrHeroState.kind === 'no' ? ' err' : '')));
+    ht.textContent = ocrHeroState.text;
+  }
   function setOcrStatusBadge(text, kind) {
     $('ocrStatus').innerHTML = '<span class="badge ' + kind + '">' + escHtml(text) + '</span>';
-    var hd = $('heroDot'), ht = $('heroStatusText');
-    if (hd && ht) {
-      hd.className = 'dot' + (kind === 'ok' ? ' on' : (kind === 'wait' ? ' wait' : (kind === 'no' ? ' err' : '')));
-      ht.textContent = (kind === 'ok') ? '운행 중 · 자동 정산' : (kind === 'wait' ? '정산 인식 준비 중…' : (kind === 'no' ? '정산 인식 점검 필요' : '운행 대기 중'));
-    }
+    ocrHeroState.kind = kind;
+    ocrHeroState.text = (kind === 'ok') ? '운행 중 · 자동 정산' : (kind === 'wait' ? '정산 인식 준비 중…' : (kind === 'no' ? '정산 인식 점검 필요' : '운행 대기 중'));
+    updateHeroStatus();
   }
   function setOcrProgress(pct) {
     var wrap = $('ocrProgressWrap');
@@ -2786,6 +3313,7 @@
     $('visState').textContent = st;
     if (st === 'hidden') {
       hiddenAt = Date.now();
+      persistRideProgress(true);   // 백그라운드로 갈 때 운행 시간 저장
       log('👋 백그라운드 진입 (visibilitychange → hidden)' + (videoTrack ? ' · track=' + videoTrack.readyState + ' · muted=' + videoTrack.muted : ''), 'warn');
     } else if (st === 'visible') {
       var away = hiddenAt ? ((Date.now() - hiddenAt) / 1000).toFixed(1) : '?';
@@ -2795,14 +3323,17 @@
       if (cloud.signedIn) refreshCloudIfStale();
     }
   });
-  window.addEventListener('pagehide', function () { log('pagehide 이벤트', 'warn'); });
-  window.addEventListener('pageshow', function (e) { log('pageshow 이벤트 (persisted=' + (e.persisted ? 'true' : 'false') + ')', 'ok'); });
+  window.addEventListener('pagehide', function () { persistRideProgress(true); log('pagehide 이벤트', 'warn'); });
+  window.addEventListener('pageshow', function (e) {
+    log('pageshow 이벤트 (persisted=' + (e.persisted ? 'true' : 'false') + ')', 'ok');
+    if (rideSession.active) { rideTick(); startRideTick(); }
+  });
   document.addEventListener('freeze', function () { log('freeze 이벤트', 'warn'); }, { passive: true });
   document.addEventListener('resume', function () { log('resume 이벤트', 'ok'); }, { passive: true });
   preview.addEventListener('pause', function () { log('video pause 이벤트', 'warn'); });
   preview.addEventListener('play', function () { log('video play 이벤트', 'ok'); });
   preview.addEventListener('error', function () { log('video error 이벤트', 'err'); });
-  window.addEventListener('beforeunload', function () { cleanupStream(); });
+  window.addEventListener('beforeunload', function () { persistRideProgress(true); cleanupStream(); });
   window.addEventListener('online', function () {
     log('🌐 네트워크 복구 · 대기 중인 기록을 올려 봅니다', 'ok');
     if (cloud.signedIn) {
@@ -3429,9 +3960,13 @@
   loadPending();
   loadDedupe();
   loadGoal();
+  loadLocalRideDays();
+  loadPendingRide();
+  loadRideSession();
   renderLedger();
   updateAuthUI();
-  log('임시 장부 로드 · 로컬 ' + localEntries.length + '건 · 대기 ' + pendingEntries.length + '건', 'info');
+  updateRideUI();
+  log('임시 장부 로드 · 로컬 ' + localEntries.length + '건 · 대기 ' + pendingEntries.length + '건' + (Object.keys(localRideDays).length ? ' · 운행 기록 ' + Object.keys(localRideDays).length + '일' : ''), 'info');
 
   // 테스트/점검용 훅 (파싱 규칙을 콘솔에서 바로 확인할 수 있게)
   window.__coldao = {
@@ -3443,6 +3978,21 @@
     parseCatalogDoc: parseCatalogDoc,
     cameraDecide: cameraDecide,
     compactText: compactText,
+    rideState: function () {
+      return {
+        session: { active: rideSession.active, startedAt: rideSession.startedAt, savedMs: rideSession.savedMs },
+        local: localRideDays, pending: pendingRide, devMode: devMode,
+        todayMs: rideMsForDate(dateKey()),
+        monthMs: monthRideMs(ledgerView.year || new Date().getFullYear(), ledgerView.month || (new Date().getMonth() + 1))
+      };
+    },
+    rideMsForDate: rideMsForDate,
+    fmtRideDuration: fmtRideDuration,
+    shownHourly: shownHourly,
+    collectImportRides: collectImportRides,
+    setDayRideMillis: setDayRideMillis,
+    editDayRide: editDayRide,
+    setDevMode: setDevMode,
     state: function () { return { cloud: cloud, local: localEntries, pending: pendingEntries, cameras: cameras.length, mapReady: !!map, cameraMarkers: cameraMarkers.length, naverAuthFailed: naverAuthFailed, mapCenter: (map && map.getCenter) ? map.getCenter().toString() : null, mapZoom: (map && map.getZoom) ? map.getZoom() : null }; }
   };
 
