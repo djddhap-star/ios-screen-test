@@ -339,6 +339,66 @@
   .stat-lab { font-size: 10px; color: var(--ink-soft); margin-top: 1px; }
   .stat-div { width: 1px; height: 26px; background: var(--track); flex: 0 0 auto; }
 
+  /* ===== 배달장부 월간 달력 (activity_ledger.xml · LedgerDayAdapter 기준) ===== */
+  .cal-head { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
+  button.cal-nav {
+    flex: 0 0 auto; width: 34px; height: 30px; min-height: 30px; padding: 0;
+    border: none; border-radius: 10px; background: var(--brand-light); color: var(--brand-dark);
+    font: inherit; font-size: 16px; font-weight: 700; line-height: 1; cursor: pointer; touch-action: manipulation;
+  }
+  button.cal-nav:disabled { opacity: 0.35; cursor: default; }
+  .cal-month {
+    flex: 1 1 auto; min-width: 0; text-align: center;
+    font-family: var(--font-rider); font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  button.cal-today {
+    flex: 0 0 auto; height: 30px; min-height: 30px; padding: 0 8px;
+    border: none; border-radius: 10px; background: transparent; color: var(--brand-dark);
+    font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+  }
+  .cal-total {
+    display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap;
+    margin-top: 7px; padding: 7px 8px; border-radius: 12px; background: var(--surface-soft);
+    font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums;
+  }
+  .cal-total b { font-family: var(--font-rider); font-weight: 400; font-size: 15px; color: var(--brand-dark); }
+  .cal-total .cal-total-cnt b { color: var(--ink); }
+  .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 8px; }
+  .cal-dow span { text-align: center; font-size: 9.5px; font-weight: 700; color: var(--ink-soft); padding: 2px 0 4px; }
+  .cal-dow span:first-child { color: var(--reject); }
+  .cal-dow span:last-child { color: var(--call); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-cell {
+    appearance: none; -webkit-appearance: none; font: inherit; color: inherit;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 0; height: 58px; min-height: 58px; padding: 2px 1px; margin: 0;
+    border: none; border-radius: 13px; background: transparent; cursor: pointer;
+    touch-action: manipulation; line-height: 1.15; overflow: hidden;
+  }
+  .cal-cell.blank { visibility: hidden; pointer-events: none; }
+  .cal-cell .d { font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .cal-cell.sun .d { color: var(--reject); }
+  .cal-cell.sat .d { color: var(--call); }
+  .cal-cell .amt {
+    max-width: 100%; margin-top: 1px; font-size: 9px; font-weight: 700; color: var(--brand-dark);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+  }
+  .cal-cell .cnt { font-size: 8.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .cal-cell.has .d { font-weight: 800; }
+  .cal-cell.today { background: var(--brand-light); box-shadow: inset 0 0 0 1.5px var(--brand); }
+  .cal-cell.today .d { color: var(--brand-dark); font-weight: 800; }
+  .cal-cell.selected { background: var(--brand); box-shadow: none; }
+  .cal-cell.selected .d, .cal-cell.selected .amt, .cal-cell.selected .cnt { color: #fff; }
+  .cal-cell.future { cursor: default; }
+  .cal-cell.future .d { color: var(--dot-off); font-weight: 400; }
+  .cal-cell:active:not(.future):not(.blank) { transform: scale(0.96); }
+  .cal-foot { margin-top: 5px; text-align: center; font-size: 9.5px; color: var(--ink-soft); }
+  .manual-target {
+    margin: 0 0 6px; padding: 6px 8px; border-radius: 10px;
+    background: var(--brand-light); color: var(--brand-dark);
+    font-size: 11.5px; font-weight: 700; text-align: center;
+  }
+
   /* ===== 장부 기록 줄 (item_log) ===== */
   .ledger-list { display: flex; flex-direction: column; gap: 5px; }
   .ledger-item {
@@ -574,7 +634,7 @@
 
       <div class="card day-summary">
         <div class="day-date" id="todayDateLabel">오늘</div>
-        <div class="day-income-label">💰 오늘 수익</div>
+        <div class="day-income-label" id="ledgerIncomeLabel">💰 오늘 수익</div>
         <div class="day-income-row">
           <span class="day-income" id="ledgerTodayAmount">0원</span>
           <span class="day-count" id="ledgerTodayCount">0</span>
@@ -591,6 +651,25 @@
           </div>
         </div>
         <p class="hint center" id="ledgerHint">이 기기의 localStorage에 저장됩니다.</p>
+      </div>
+
+      <div class="card" id="ledgerCalendarCard">
+        <div class="cal-head">
+          <button id="calPrevBtn" class="cal-nav" type="button" aria-label="이전 달">‹</button>
+          <div class="cal-month" id="calMonthLabel" aria-live="polite">2026년 12월</div>
+          <button id="calNextBtn" class="cal-nav" type="button" aria-label="다음 달">›</button>
+          <button id="calTodayBtn" class="cal-today" type="button">오늘</button>
+        </div>
+        <div class="cal-total">
+          <span>이번 달 수익 <b id="calMonthAmount">0원</b></span>
+          <span class="cal-total-cnt">· <b id="calMonthCount">0건</b></span>
+        </div>
+        <div class="cal-dow" aria-hidden="true">
+          <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+        </div>
+        <div id="calGrid" class="cal-grid" role="grid" aria-label="월간 배달장부 달력"></div>
+        <div class="cal-foot" id="calEmpty">이 달에는 기록이 없어요</div>
+        <div class="cal-foot">날짜를 누르면 그 날 기록과 수익을 아래에서 볼 수 있어요</div>
       </div>
 
       <div class="card">
@@ -620,6 +699,7 @@
 
       <div class="card">
         <h2>➕ 수동 추가</h2>
+        <div class="manual-target" id="manualDateLabel">📅 오늘에 추가</div>
         <div class="ledger-form">
           <input id="manualAmount" type="text" inputmode="numeric" placeholder="금액 (예: 3500)" aria-label="금액">
           <input id="manualNote" type="text" placeholder="메모 (선택)" aria-label="메모">
@@ -1322,20 +1402,186 @@
     return cloud.uid.slice(0, 4) + '…' + cloud.uid.slice(-3);
   }
 
-  function renderLedger() {
-    var s = summary();
-    var tdl = $('todayDateLabel');
-    if (tdl) {
-      var nowD = new Date();
-      var wkNames = ['일', '월', '화', '수', '목', '금', '토'];
-      tdl.textContent = (nowD.getMonth() + 1) + '월 ' + nowD.getDate() + '일 (' + wkNames[nowD.getDay()] + ') · 오늘';
+  // ---- 배달장부 월간 달력 상태·도우미 (LedgerActivity.kt / LedgerDayAdapter.kt 기준) ----
+  var ledgerView = { year: 0, month: 0 };   // 달력에 보고 있는 달 (month: 1~12)
+  var ledgerSelectedDate = '';              // 달력에서 고른 날짜 'YYYY-MM-DD'
+
+  function ensureLedgerViewInit() {
+    if (ledgerView.year) return;
+    var now = new Date();
+    ledgerView.year = now.getFullYear();
+    ledgerView.month = now.getMonth() + 1;
+    ledgerSelectedDate = dateKey(now);
+  }
+  function parseYmd(key) {
+    var p = String(key || '').split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function prettyDateKo(key) {
+    var d = parseYmd(key);
+    var wk = ['일', '월', '화', '수', '목', '금', '토'];
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + wk[d.getDay()] + ')';
+  }
+  // 안드로이드 Money.compact 와 같은 축약: 1만 미만은 숫자, 그 이상은 `1.5만` · `12만`
+  function moneyCompact(n) {
+    n = Math.round(Number(n) || 0);
+    if (n <= 0) return '';
+    if (n < 10000) return String(n);
+    var man = n / 10000;
+    if (man === Math.floor(man) || man >= 100) {
+      return Math.round(man).toLocaleString('ko-KR') + '만';
     }
+    return man.toFixed(1) + '만';
+  }
+  // 날짜별 정산 건수·금액·기록 모음
+  function ledgerByDate() {
+    var map = {};
+    allEntries().forEach(function (e) {
+      var d = String(e.date || '');
+      if (!d) return;
+      var g = map[d];
+      if (!g) { g = map[d] = { amount: 0, count: 0, entries: [] }; }
+      g.amount += Math.max(0, Number(e.amount) || 0);
+      g.count += deliveryCountOf(e);
+      g.entries.push(e);
+    });
+    return map;
+  }
+  function isCurrentLedgerMonth() {
+    var now = new Date();
+    return ledgerView.year === now.getFullYear() && ledgerView.month === now.getMonth() + 1;
+  }
+  function defaultDateForLedgerMonth() {
+    var today = dateKey();
+    var prefix = ledgerView.year + '-' + pad2(ledgerView.month);
+    return today.indexOf(prefix) === 0 ? today : prefix + '-01';
+  }
+  function shiftLedgerMonth(delta) {
+    ensureLedgerViewInit();
+    var y = ledgerView.year, m = ledgerView.month + delta;
+    if (m < 1) { m = 12; y--; } else if (m > 12) { m = 1; y++; }
+    var now = new Date();
+    if (y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth() + 1)) return;
+    ledgerView.year = y;
+    ledgerView.month = m;
+    ledgerSelectedDate = defaultDateForLedgerMonth();
+    renderLedger();
+  }
+  function goLedgerToday() {
+    var now = new Date();
+    ledgerView.year = now.getFullYear();
+    ledgerView.month = now.getMonth() + 1;
+    ledgerSelectedDate = dateKey(now);
+    renderLedger();
+  }
+  function selectLedgerDate(date) {
+    if (date > dateKey()) { toast('오늘 이후 날짜는 고를 수 없어요', 1800); return; }
+    ledgerSelectedDate = date;
+    renderLedger();
+  }
+
+  function renderLedgerCalendar(byDate) {
+    ensureLedgerViewInit();
+    var today = dateKey();
+    var y = ledgerView.year, m = ledgerView.month;
+    var prefix = y + '-' + pad2(m) + '-';
+    $('calMonthLabel').textContent = y + '년 ' + m + '월';
+    $('calNextBtn').disabled = isCurrentLedgerMonth();
+
+    var monthAmount = 0, monthCount = 0;
+    Object.keys(byDate).forEach(function (date) {
+      if (date.indexOf(prefix) !== 0) return;
+      monthAmount += byDate[date].amount;
+      monthCount += byDate[date].count;
+    });
+    $('calMonthAmount').textContent = fmtWon(monthAmount);
+    $('calMonthCount').textContent = monthCount + '건';
+    var emptyEl = $('calEmpty');
+    if (emptyEl) emptyEl.hidden = !(monthAmount === 0 && monthCount === 0);
+
+    var firstDow = new Date(y, m - 1, 1).getDay();       // 0 = 일요일
+    var lastDay = new Date(y, m, 0).getDate();
+    var grid = $('calGrid');
+    grid.textContent = '';
+
+    function addBlank() {
+      var blank = document.createElement('div');
+      blank.className = 'cal-cell blank';
+      blank.setAttribute('aria-hidden', 'true');
+      grid.appendChild(blank);
+    }
+    for (var b = 0; b < firstDow; b++) addBlank();
+
+    for (var day = 1; day <= lastDay; day++) {
+      (function (day) {
+        var date = prefix + pad2(day);
+        var dowIndex = (firstDow + day - 1) % 7;
+        var g = byDate[date];
+        var isFuture = date > today;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cal-cell'
+          + (dowIndex === 0 ? ' sun' : (dowIndex === 6 ? ' sat' : ''))
+          + (date === today ? ' today' : '')
+          + (date === ledgerSelectedDate ? ' selected' : '')
+          + (isFuture ? ' future' : '')
+          + (!isFuture && g && g.count > 0 ? ' has' : '');
+        btn.setAttribute('data-date', date);
+        btn.setAttribute('aria-label', prettyDateKo(date) + (g && g.count > 0 ? (' · ' + g.count + '건 · ' + fmtWon(g.amount)) : ' · 기록 없음'));
+        if (date === ledgerSelectedDate) btn.setAttribute('aria-current', 'date');
+        if (isFuture) {
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
+        } else {
+          btn.addEventListener('click', function () { selectLedgerDate(date); });
+        }
+
+        var dEl = document.createElement('span');
+        dEl.className = 'd';
+        dEl.textContent = String(day);
+        btn.appendChild(dEl);
+        if (!isFuture && g && g.amount > 0) {
+          var aEl = document.createElement('span');
+          aEl.className = 'amt';
+          aEl.textContent = moneyCompact(g.amount);
+          btn.appendChild(aEl);
+        }
+        if (!isFuture && g && g.count > 0) {
+          var cEl = document.createElement('span');
+          cEl.className = 'cnt';
+          cEl.textContent = g.count + '건';
+          btn.appendChild(cEl);
+        }
+        grid.appendChild(btn);
+      })(day);
+    }
+    while (grid.children.length % 7 !== 0) addBlank();
+  }
+
+  function renderLedger() {
+    ensureLedgerViewInit();
+    var today = dateKey();
+    var s = summary();
+    var byDate = ledgerByDate();
+    var sel = ledgerSelectedDate || today;
+    var selDay = byDate[sel] || { amount: 0, count: 0, entries: [] };
+
+    // 홈 탭의 오늘 수익 (항상 오늘 기준)
     $('todayCount').textContent = String(s.todayCount);
     $('todayAmount').textContent = fmtWon(s.todayAmount);
-    $('ledgerTodayCount').textContent = String(s.todayCount);
-    $('ledgerTodayAmount').textContent = fmtWon(s.todayAmount);
+
+    // 배달장부 요약 카드 — 달력에서 고른 날짜 기준
+    var tdl = $('todayDateLabel');
+    if (tdl) tdl.textContent = prettyDateKo(sel) + (sel === today ? ' · 오늘' : '');
+    var incomeLab = $('ledgerIncomeLabel');
+    if (incomeLab) incomeLab.textContent = (sel === today) ? '💰 오늘 수익' : '💰 그날 수익';
+    $('ledgerTodayCount').textContent = String(selDay.count);
+    $('ledgerTodayAmount').textContent = fmtWon(selDay.amount);
     $('ledgerAllCount').textContent = String(s.allCount);
     $('ledgerAllAmount').textContent = fmtWon(s.allAmount);
+
+    var mtl = $('manualDateLabel');
+    if (mtl) mtl.textContent = '📅 ' + prettyDateKo(sel) + (sel === today ? ' · 오늘' : '') + '에 추가';
 
     $('platformSummary').textContent = '';
     [['BAEMIN', '배민'], ['COUPANG', '쿠팡'], ['ETC', '기타']].forEach(function (pair) {
@@ -1353,12 +1599,18 @@
       ? ('Firestore users/' + shortUid() + '/days/{날짜} 에 안드로이드 콜다오와 같은 형식(json · pays)으로 저장됩니다. 새 정산 건은 자동으로 계정에 저장돼요.')
       : '지금은 이 기기(localStorage)에만 저장됩니다. 위에서 로그인하면 안드로이드 콜다오와 장부가 이어져요.';
 
-    var list = allEntries();
-    $('ledgerListCount').textContent = '(' + list.length + '건)';
+    renderLedgerCalendar(byDate);
+
+    // 기록 목록 — 고른 날짜의 기록만
+    var list = selDay.entries.slice();
+    $('ledgerListCount').textContent = prettyDateKo(sel) + ' · ' + list.length + '건';
     var listEl = $('ledgerList');
     listEl.textContent = '';
     if (!list.length) {
       $('ledgerEmpty').style.display = '';
+      $('ledgerEmpty').textContent = (sel === today)
+        ? '이 날 아직 기록이 없습니다. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.'
+        : prettyDateKo(sel) + '에는 기록이 없습니다. "+1건 추가"로 그 날 기록을 넣을 수 있어요.';
       return;
     }
     $('ledgerEmpty').style.display = 'none';
@@ -1438,12 +1690,20 @@
   // 정산 1건 저장: 로그인 상태면 Firestore 대기열 → 즉시 올리기(실패하면 대기열에 남아 나중에 재시도), 아니면 localStorage
   function addSettlement(opts) {
     var now = Date.now();
-    var date = dateKey(new Date(now));
+    var date = (opts && opts.date) ? String(opts.date) : dateKey(new Date(now));
+    var at = now;
+    if (date !== dateKey(new Date(now))) {
+      // 달력에서 고른 다른 날짜에 추가할 때: 날짜는 고른 날, 시각은 지금 시각
+      var p = date.split('-');
+      var t = new Date(now);
+      at = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), t.getHours(), t.getMinutes(), t.getSeconds()).getTime();
+      if (isNaN(at)) at = now;
+    }
     var count = Math.max(1, Math.min(20, Math.round(Number(opts.count) || 1)));
     var entry = {
       id: String(now + '-0-' + (1000 + Math.floor(Math.random() * 9000))),
       date: date,
-      at: now,
+      at: at,
       amount: Math.max(0, Math.round(Number(opts.amount) || 0)),
       kind: (opts.kind === 'MANUAL' || opts.kind === 'DEFAULT') ? opts.kind : 'AUTO',
       memo: String(opts.memo || '').trim().slice(0, 40),
@@ -1805,7 +2065,12 @@
     });
   });
 
+  $('calPrevBtn').addEventListener('click', function () { shiftLedgerMonth(-1); });
+  $('calNextBtn').addEventListener('click', function () { shiftLedgerMonth(1); });
+  $('calTodayBtn').addEventListener('click', function () { goLedgerToday(); });
+
   $('manualAddBtn').addEventListener('click', function () {
+    ensureLedgerViewInit();
     var amtInput = $('manualAmount');
     var noteInput = $('manualNote');
     var raw = (amtInput.value || '').replace(/[^0-9]/g, '');
@@ -1813,8 +2078,9 @@
     if (!amt || amt < 1) { toast('금액을 숫자로 넣어 주세요', 1800); return; }
     var note = (noteInput.value || '').trim();
     var platform = $('manualPlatform').value;
-    var entry = addSettlement({ amount: amt, platform: platform, kind: 'MANUAL', memo: note || '수동 추가', count: 1 });
-    log('수동 장부 추가 · ' + fmtWon(entry.amount) + ' · ' + platformLabel(platform) + (note ? ' · ' + note : ''), 'ok');
+    var targetDate = ledgerSelectedDate || dateKey();
+    var entry = addSettlement({ amount: amt, platform: platform, kind: 'MANUAL', memo: note || '수동 추가', count: 1, date: targetDate });
+    log('수동 장부 추가 · ' + prettyDateKo(targetDate) + ' · ' + fmtWon(entry.amount) + ' · ' + platformLabel(platform) + (note ? ' · ' + note : ''), 'ok');
     amtInput.value = '';
     noteInput.value = '';
   });
@@ -2766,6 +3032,7 @@
 
   // 테스트/점검용 훅 (파싱 규칙을 콘솔에서 바로 확인할 수 있게)
   window.__coldao = {
+    ledgerState: function () { return { view: ledgerView, selected: ledgerSelectedDate }; },
     detectCompletion: detectCompletion,
     parseCompletionFee: parseCompletionFee,
     parseLabeledFee: parseLabeledFee,
