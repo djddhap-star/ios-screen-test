@@ -1046,7 +1046,7 @@
       if (currentTab !== 'share') return;
       titleTapCount++;
       if (titleTapTimer) clearTimeout(titleTapTimer);
-      titleTapTimer = setTimeout(function () { titleTapCount = 0; titleTapTimer = null; }, 1500);
+      titleTapTimer = setTimeout(function () { titleTapCount = 0; titleTapTimer = null; }, 3000);
       if (titleTapCount >= 5) {
         titleTapCount = 0;
         if (titleTapTimer) { clearTimeout(titleTapTimer); titleTapTimer = null; }
