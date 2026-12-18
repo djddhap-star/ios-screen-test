@@ -479,20 +479,56 @@
   .recent-row .r-amt { flex: 0 0 auto; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .recent-empty { color: var(--ink-soft); font-size: 12px; margin: 8px 0 2px; }
 
-  /* ===== 운행 정보 지도 (전체 폭 + 작은 플로팅 버튼) ===== */
-  .map-stage { position: relative; margin: 0 -14px 6px; }
-  #map { position: relative; z-index: 0; height: clamp(360px, 56vh, 540px); width: 100%; background: #E9F3F2; overflow: hidden; }
-  .cam-info { font-family: var(--font-body); font-size: 12px; line-height: 1.5; color: var(--ink); padding: 2px 2px 1px; white-space: nowrap; }
-  .map-ctrl-row { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 800; display: flex; justify-content: flex-end; gap: 6px; pointer-events: none; }
-  button.map-ctrl-btn {
-    pointer-events: auto;
-    font: inherit; font-weight: 700; font-size: 12.5px;
-    border: 1px solid var(--track); border-radius: 999px; height: 38px; padding: 0 13px;
+  /* ===== 운행 정보 상단 액션 바 (카메라 제보 · 주유소 · 현재 위치) ===== */
+  .map-top-actions {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    margin: 2px 0 8px;
+  }
+  button.map-action-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font: inherit; font-weight: 700; font-size: 11.5px; line-height: 1.2;
+    border: 1px solid var(--track); border-radius: 15px; min-height: 52px; padding: 6px 4px;
     background: var(--white); color: var(--brand-dark);
     cursor: pointer; touch-action: manipulation;
-    box-shadow: 0 2px 8px rgba(27, 43, 42, 0.14);
+    box-shadow: 0 1px 3px rgba(27, 43, 42, 0.06);
+    white-space: nowrap;
   }
-  button.map-ctrl-btn:disabled { opacity: 0.45; cursor: default; }
+  button.map-action-btn .ma-ic { font-size: 18px; line-height: 1.1; }
+  button.map-action-btn .ma-lb { font-size: 11.5px; }
+  button.map-action-btn:active { transform: scale(0.98); }
+  button.map-action-btn:disabled { opacity: 0.45; cursor: default; }
+  button.map-action-btn.busy { background: var(--brand-light); border-color: var(--brand); }
+
+  /* ===== 운행 정보 지도 (전체 폭) ===== */
+  .map-stage { position: relative; margin: 0 -14px 6px; }
+  #map { position: relative; z-index: 0; height: clamp(360px, 56vh, 540px); width: 100%; background: #E9F3F2; overflow: hidden; }
+
+  /* ===== 주유소 시트 (지도 위에 마커를 찍지 않고 별도 창으로 보여줌) ===== */
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(27, 43, 42, 0.42);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .sheet-panel {
+    width: 100%; max-width: 480px; max-height: 82vh;
+    background: var(--app-bg);
+    border-radius: 22px 22px 0 0;
+    display: flex; flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -8px 28px rgba(27, 43, 42, 0.22);
+    animation: sheetUp 0.18s ease-out;
+  }
+  @keyframes sheetUp { from { transform: translateY(24px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 10px 6px 16px; }
+  .sheet-title { margin: 0; font-family: var(--font-rider); font-size: 18px; font-weight: 400; color: var(--ink); }
+  button.sheet-close {
+    width: 40px; height: 40px; border: none; border-radius: 12px;
+    background: var(--track); color: var(--ink-soft); font: inherit; font-size: 16px; font-weight: 700;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .sheet-body { padding: 0 16px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .sheet-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-soft); margin-bottom: 4px; }
+  .sheet-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gps-summary { padding: 12px 13px; }
   .gps-summary .day-cols { margin-top: 2px; }
   .map-note { font-size: 10.5px; color: var(--ink-soft); margin: 0; text-align: right; padding: 0 2px; }
@@ -502,37 +538,20 @@
     width: 18px; height: 18px; border-radius: 50%; background: var(--call);
     border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(46, 144, 250, 0.35), 0 2px 5px rgba(0, 0, 0, 0.25);
   }
-  .cam-pin {
-    width: 20px; height: 20px; border-radius: 50%; background: var(--reject); color: #fff;
-    font-size: 10px; font-weight: 800; line-height: 1;
-    display: flex; align-items: center; justify-content: center;
-    border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(240, 68, 56, 0.35);
-  }
-  .cam-pin.other { background: #879794; box-shadow: 0 0 0 1px rgba(95, 115, 112, 0.3); }
 
-  /* ===== 최저가 주유소 (오피넷 Worker) ===== */
-  .oil-pin {
-    display: inline-flex; align-items: center; gap: 2px;
-    padding: 3px 7px; border-radius: 999px;
-    background: #FFF7E0; color: #8A5A00; border: 1.5px solid #F2C14E;
-    font-size: 11px; font-weight: 800; line-height: 1.1; white-space: nowrap;
-    box-shadow: 0 2px 6px rgba(27, 43, 42, 0.18);
+  /* ===== 최저가 주유소 목록 (오피넷 Worker · 별도 시트) ===== */
+  .oil-list { margin-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+  .oil-item {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    background: var(--white); border: 1px solid var(--track); border-radius: 14px;
+    padding: 9px 10px; font-size: 12.5px; color: var(--ink);
   }
-  .oil-info { font-family: var(--font-body); font-size: 12px; line-height: 1.5; color: var(--ink); padding: 2px 2px 1px; white-space: nowrap; }
-  .oil-list { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
-  button.oil-item {
-    display: flex; align-items: center; gap: 7px; width: 100%;
-    background: var(--surface-soft); border: 1px solid var(--track); border-radius: 12px;
-    padding: 7px 9px; font: inherit; font-size: 12px; color: var(--ink); text-align: left;
-    cursor: pointer; touch-action: manipulation;
-  }
-  button.oil-item:active { transform: scale(0.99); }
   .oil-rank {
-    flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
+    flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%;
     background: var(--brand-light); color: var(--brand-dark);
-    font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
   }
-  button.oil-item:first-child .oil-rank { background: var(--brand); color: #fff; }
+  .oil-item:first-child .oil-rank { background: var(--brand); color: #fff; }
   .oil-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
   .oil-brand {
     flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--ink-soft);
@@ -543,15 +562,6 @@
   .oil-dist { display: block; font-size: 10.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .btn-row.single { grid-template-columns: 1fr; }
 
-  .near-list { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
-  .near-item {
-    display: flex; justify-content: space-between; gap: 8px;
-    background: var(--surface-soft); border-radius: 12px; padding: 7px 10px; font-size: 12px;
-  }
-  .near-item .n { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .near-item .d { font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .near-item.near { background: var(--chip-reject-bg); }
-  .near-item.near .d { color: var(--reject); }
 
   /* ===== 단속카메라 접근 배너 ===== */
   .cam-banner {
@@ -791,18 +801,20 @@
 
     </section>
 
-    <!-- ===================== TAB 3: 운행 정보 (단속카메라 GPS 지도) ===================== -->
+    <!-- ===================== TAB 3: 운행 정보 (내 위치 지도 · 후면 카메라 제보 · 주유소) ===================== -->
     <section id="tab-gps" class="tab-panel" hidden>
+
+      <div class="map-top-actions" role="group" aria-label="운행 정보 빠른 실행">
+        <button id="topReportBtn" class="map-action-btn" type="button"><span class="ma-ic">📷</span> <span class="ma-lb">카메라 제보</span></button>
+        <button id="topOilBtn" class="map-action-btn" type="button"><span class="ma-ic">⛽</span> <span class="ma-lb">주유소</span></button>
+        <button id="topLocateBtn" class="map-action-btn" type="button"><span class="ma-ic">🎯</span> <span class="ma-lb">현재 위치</span></button>
+      </div>
 
       <div class="map-stage">
         <div id="map"></div>
-        <div class="map-ctrl-row">
-          <button id="geoStartBtn" class="map-ctrl-btn" type="button">📍 내 위치 켜기</button>
-          <button id="geoStopBtn" class="map-ctrl-btn" type="button" disabled>위치 끄기</button>
-        </div>
       </div>
       <div class="map-note">지도 © <a href="https://map.naver.com" target="_blank" rel="noopener">NAVER</a></div>
-      <p class="hint" id="mapNote">"내 위치 켜기"를 누르면 현재 위치(파란 점)와 단속카메라(빨간 점)가 지도에 표시돼요.</p>
+      <p class="hint" id="mapNote">탭을 열면 내 위치(파란 점) 중심으로 지도가 표시되고, 후면 단속카메라 150m 앞에서 음성으로 알려줘요.</p>
 
       <div class="card gps-summary" style="margin-top:8px">
         <div class="day-cols">
@@ -814,54 +826,8 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2>⛽ 주변 최저가 주유소</h2>
-        <div class="kv"><span class="k">조회 기준</span><span class="v" id="oilBase">-</span></div>
-        <div class="kv"><span class="k">최근 갱신</span><span class="v" id="oilUpdated">-</span></div>
-        <div class="kv"><span class="k">주유소 상태</span><span class="v" id="oilStatus"><span class="badge gray">대기</span></span></div>
-        <div class="switch-row">
-          <span class="switch-label">지도에 주유소 표시<small>최저가 상위 주유소를 ⛽ 가격 마커로 보여줘요</small></span>
-          <label class="switch" aria-label="지도에 주유소 표시">
-            <input type="checkbox" id="oilMarkerToggle" checked>
-            <span class="sw-track"></span>
-          </label>
-        </div>
-        <div class="btn-row single">
-          <button id="oilReloadBtn" class="btn btn-secondary" type="button">⛽ 주유소 새로고침</button>
-        </div>
-        <div id="oilList" class="oil-list"><div class="empty-note">운행 정보 탭을 열면 현재 위치 주변 최저가 주유소를 불러와요.</div></div>
-        <p class="hint">오피넷 휘발유(B027) · 반경 3km · 가격순 상위 5곳 · 5분 캐시 · 기준: 현재 GPS(없으면 지도 중심)</p>
-      </div>
-
-      <div class="card">
-        <h2>🚨 콜다오 단속카메라</h2>
-        <div class="kv"><span class="k">카메라 상태</span><span class="v" id="camStatus"><span class="badge wait">불러오는 중…</span></span></div>
-        <div class="kv"><span class="k">업데이트</span><span class="v" id="camMeta">-</span></div>
-        <div class="kv"><span class="k">알림 규칙</span><span class="v">후면 · 150m · 다가갈 때 1회</span></div>
-        <div class="switch-row">
-          <span class="switch-label">단속카메라 알림 소리<small>후면 단속카메라 150m 접근 시 삐-삐</small></span>
-          <label class="switch" aria-label="단속카메라 알림 소리">
-            <input type="checkbox" id="camSoundToggle" checked>
-            <span class="sw-track"></span>
-          </label>
-        </div>
-        <div class="btn-row">
-          <button id="camFitBtn" class="btn btn-secondary" type="button">전체 카메라 보기</button>
-          <button id="camReloadBtn" class="btn btn-ghost" type="button">🔄 새로고침</button>
-        </div>
-        <div id="nearList" class="near-list"><div class="empty-note">위치를 켜면 근처 단속카메라를 거리순으로 보여줘요.</div></div>
-      </div>
-
-      <div class="card">
-        <h2>📷 단속카메라 제보</h2>
-        <p class="hint" style="margin-top:0">현재 위치와 사진을 콜다오 서버로 보내 단속카메라를 제보해요. <b>사진은 필수</b>예요.</p>
-        <div class="kv"><span class="k">제보 상태</span><span class="v" id="reportStatus"><span class="badge gray">대기</span></span></div>
-        <div class="kv"><span class="k">최근 제보</span><span class="v" id="reportMeta">-</span></div>
-        <input id="reportPhotoInput" type="file" accept="image/*" capture="environment" hidden>
-        <div class="btn-row single">
-          <button id="cameraReportBtn" class="btn btn-primary" type="button">📷 단속카메라 제보</button>
-        </div>
-      </div>
+      <!-- 후면 카메라 제보: 사진을 고르면 바로 Worker /camera-report 로 전송합니다 (사진 필수) -->
+      <input id="reportPhotoInput" type="file" accept="image/*" capture="environment" hidden>
     </section>
 
     <!-- ===================== TAB 4: 설정 (계정 · 정산 자동 인식 · 내 기기 기록) ===================== -->
@@ -948,6 +914,28 @@
       <span class="tab-ic">⚙️</span><span class="tab-lb">설정</span>
     </button>
   </nav>
+
+  <!-- ⛽ 근처 주유소 시트 — 지도에 마커를 찍지 않고 별도 창으로 보여 줍니다 -->
+  <div id="oilSheetBackdrop" class="sheet-backdrop" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="oilSheetTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="oilSheetTitle">⛽ 근처 주유소</h2>
+        <button id="oilSheetClose" class="sheet-close" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="sheet-meta">
+          <span id="oilBase">현재 GPS 위치 · 반경 3km · 휘발유</span>
+          <span id="oilUpdated">최근 갱신 · -</span>
+        </div>
+        <div id="oilStatus"><span class="badge gray">대기</span></div>
+        <div id="oilList" class="oil-list"><div class="empty-note">주변 최저가 주유소를 찾는 중…</div></div>
+        <div class="btn-row single" style="margin-top:10px">
+          <button id="oilReloadBtn" class="btn btn-secondary" type="button">⛽ 주유소 새로고침</button>
+        </div>
+        <p class="hint" style="text-align:center">오피넷 휘발유(B027) · 반경 3km · 가격순 상위 5곳 · 5분 캐시</p>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
@@ -1093,8 +1081,11 @@
       updateGpsSummary();
       ensureMap().then(function (map) {
         if (map && map.autoResize) setTimeout(function () { map.autoResize(); }, 60);
-        autoLoadOilIfNeeded();
       }).catch(function () {});
+      // 탭에 들어오면 내 위치 추적을 자동으로 시작합니다. (권한 거부 등은 토스트로 안내)
+      if (watchId === null) {
+        try { startGeo(); } catch (e) { log('[GPS] 자동 위치 추적 시작 실패: ' + (e && e.message ? e.message : String(e)), 'warn'); }
+      }
     }
     if (name === 'ledger') { renderLedger(); refreshCloudIfStale(); }
     if (name === 'settings') { refreshCloudIfStale(); }
@@ -1371,7 +1362,7 @@
     cleanupStream();
     // 스트림이 끝나면 운행 타이머도 종료하고 경과 시간을 저장합니다.
     if (rideSession.active) endRideSession('화면 공유 트랙 종료');
-    stopGeo();   // 운행 종료와 함께 GPS 위치 추적도 꺼서 배터리를 아낍니다.
+    if (currentTab !== 'gps') stopGeo();   // 지도 탭을 보고 있지 않을 때만 GPS를 꺼서 배터리를 아낍니다.
     updateRideUI();
   }
   function onTrackMute() {
@@ -1472,7 +1463,7 @@
     cleanupStream();
     setTrackState('stopped');
     if (rideSession.active) endRideSession('운행 종료 버튼');
-    stopGeo();   // 운행 종료와 함께 GPS 위치 추적도 꺼서 배터리를 아낍니다.
+    if (currentTab !== 'gps') stopGeo();   // 지도 탭을 보고 있지 않을 때만 GPS를 꺼서 배터리를 아낍니다.
     updateRideUI();
   });
 
@@ -3254,8 +3245,6 @@
 
   function applyPrefsToUI() {
     soundEnabled = prefs.sound !== false;
-    var st = $('camSoundToggle');
-    if (st) st.checked = soundEnabled;
     monthlyGoal = prefs.goal > 0 ? prefs.goal : 0;
     try { localStorage.setItem(GOAL_KEY, String(monthlyGoal)); } catch (e) {}
     if (prefs.ocr && !ocrEnabled) {
@@ -3604,9 +3593,6 @@
 
   var cameras = [];
   var camMeta = { loading: false, version: null, updatedAt: '', loadedAt: 0, error: '' };
-  var cameraMarkers = [];
-  var camInfoWindow = null;
-  var lastNear = [];
   var camAlert = {
     lastLat: 0, lastLon: 0, hasLast: false, moveStreak: 0,
     lastDistance: {}, lastDistanceAt: {}, approaches: {}, lastAlertAt: {}, alertedInPass: {}
@@ -3747,22 +3733,11 @@
     return null;
   }
 
-  function updateCamUI() {
-    var st = $('camStatus');
-    if (camMeta.loading) st.innerHTML = '<span class="badge wait">불러오는 중…</span>';
-    else if (camMeta.error) st.innerHTML = '<span class="badge no">실패 · ' + escHtml(camMeta.error.slice(0, 50)) + '</span>';
-    else if (cameras.length) st.innerHTML = '<span class="badge ok">' + cameras.length + '건 ✓</span>';
-    else st.innerHTML = '<span class="badge gray">대기</span>';
-    $('camMeta').textContent = cameras.length
-      ? ('v' + (camMeta.version == null ? '-' : camMeta.version) + ' · ' + (camMeta.updatedAt || '갱신 시각 없음') + ' · ' + fmtDateTime(camMeta.loadedAt))
-      : '-';
-  }
-
+  // 단속카메라 목록은 지도에 표시하지 않고 알림 엔진(150m 후면 접근 시 음성·배너)에만 씁니다.
   function loadCameras() {
     if (camMeta.loading) return;
     camMeta.loading = true;
     camMeta.error = '';
-    updateCamUI();
     log('[단속카메라] Firestore cameras/catalog 불러오는 중…');
     fetch(CAMERA_DOC_URL, { headers: { 'Accept': 'application/json' } })
       .then(function (res) {
@@ -3779,79 +3754,12 @@
         camMeta.loading = false;
         camMeta.error = '';
         log('[단속카메라] Firestore cameras/catalog 불러옴 · ' + cameras.length + '건 · v' + camMeta.version + (camMeta.updatedAt ? ' · ' + camMeta.updatedAt : '') + ' · ' + cat.source, 'ok');
-        renderCameraMarkers();
-        updateCamUI();
       })
       .catch(function (err) {
         camMeta.loading = false;
         camMeta.error = errText(err);
         log('[단속카메라] 불러오기 실패 · ' + camMeta.error, 'err');
-        updateCamUI();
       });
-  }
-
-  function camPopupHtml(cam) {
-    var lines = [];
-    lines.push('<b>' + escHtml(cam.id || '단속카메라') + '</b>');
-    if (cam.road) lines.push(escHtml(cam.road) + (cam.district ? ' · ' + escHtml(cam.district) : ''));
-    else if (cam.district) lines.push(escHtml(cam.district));
-    lines.push(escHtml(cam.kind || '') + (cam.speedLimit ? ' · 제한 ' + cam.speedLimit + 'km/h' : ''));
-    return lines.join('<br>');
-  }
-
-  function renderCameraMarkers() {
-    if (!map || typeof naver === 'undefined' || !naver.maps) return;
-    cameraMarkers.forEach(function (m) { try { m.setMap(null); } catch (e) {} });
-    cameraMarkers = [];
-    if (camInfoWindow) { try { camInfoWindow.close(); } catch (e) {} }
-    if (!cameras.length) return;
-    if (!camInfoWindow) {
-      camInfoWindow = new naver.maps.InfoWindow({
-        content: '', maxWidth: 280, backgroundColor: '#FFFFFF', borderColor: '#E4EEED', borderWidth: 1
-      });
-    }
-    cameras.forEach(function (cam) {
-      var rear = cam.kind === '후면';
-      var html = '<div class="cam-pin' + (rear ? '' : ' other') + '">' + escHtml((cam.kind || '미').charAt(0)) + '</div>';
-      var m = new naver.maps.Marker({
-        position: new naver.maps.LatLng(cam.lat, cam.lon),
-        map: map,
-        icon: { content: html, size: new naver.maps.Size(20, 20), anchor: new naver.maps.Point(10, 10) },
-        title: (cam.id || '') + ' ' + (cam.road || '')
-      });
-      naver.maps.Event.addListener(m, 'click', function () {
-        camInfoWindow.setContent('<div class="cam-info">' + camPopupHtml(cam) + '</div>');
-        camInfoWindow.open(map, m);
-      });
-      cameraMarkers.push(m);
-    });
-  }
-
-  function renderNearList() {
-    var box = $('nearList');
-    box.textContent = '';
-    if (!cameras.length) {
-      box.innerHTML = '<div class="empty-note">단속카메라 데이터를 아직 불러오지 못했어요.</div>';
-      return;
-    }
-    if (!lastNear.length) {
-      box.innerHTML = '<div class="empty-note">반경 500m 안에 단속카메라가 없어요.</div>';
-      return;
-    }
-    lastNear.forEach(function (it) {
-      var row = document.createElement('div');
-      row.className = 'near-item' + (it.meters <= ALERT_RADIUS_M ? ' near' : '');
-      var name = document.createElement('span');
-      name.className = 'n';
-      name.textContent = (it.cam.kind || '후면') + ' · ' + (it.cam.road || it.cam.district || it.cam.id || '도로 정보 없음') +
-        (it.cam.speedLimit ? ' · ' + it.cam.speedLimit + 'km/h' : '');
-      var dist = document.createElement('span');
-      dist.className = 'd';
-      dist.textContent = Math.round(it.meters) + 'm';
-      row.appendChild(name);
-      row.appendChild(dist);
-      box.appendChild(row);
-    });
   }
 
   function showCamBanner(alert) {
@@ -3869,12 +3777,23 @@
     if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
   });
 
+  var ttsPrimed = false;
   function ensureAudio() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (AC) {
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+    } catch (e) {}
+    // iOS 사파리는 사용자 제스처 안에서 TTS를 한 번 깨워 두어야 이후 백그라운드 알림에서도 읽어 줍니다.
+    try {
+      if (!ttsPrimed && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
+        ttsPrimed = true;
+        var u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+      }
     } catch (e) {}
   }
   function beepCam() {
@@ -3898,12 +3817,20 @@
     } catch (e) {}
   }
 
-  $('camSoundToggle').addEventListener('change', function () {
-    soundEnabled = !!$('camSoundToggle').checked;
-    setPref('sound', soundEnabled);
-    if (soundEnabled) ensureAudio();
-    log('단속카메라 알림 소리 ' + (soundEnabled ? '켬' : '끔'));
-  });
+  // 안드로이드 CameraAlert 와 같은 문장을 폰의 한국어 TTS 로 읽어 줍니다. (같게 말하는 중이면 겹치지 않게 무시)
+  function speakCam(text) {
+    if (!soundEnabled) return;
+    try {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 0.95;
+      u.volume = 1;
+      window.speechSynthesis.speak(u);
+      log('[단속카메라] 🔊 ' + text, 'info');
+    } catch (e) {}
+  }
 
   // CameraStore.decide 와 같은 순서
   function cameraDecide(prevDistance, distance, accuracyOk, moving, streak, closingMps, alreadyAlerted) {
@@ -3929,23 +3856,18 @@
     camAlert.hasLast = true;
 
     var candidates = [];
-    var near = [];
     for (var i = 0; i < cameras.length; i++) {
       var cam = cameras[i];
       var d = distanceMeters(lat, lon, cam.lat, cam.lon);
       if (d <= ALERT_RADIUS_M * CANDIDATE_FACTOR) candidates.push({ cam: cam, meters: d });
-      if (d <= 500) near.push({ cam: cam, meters: d });
     }
-    near.sort(function (a, b) { return a.meters - b.meters; });
-    lastNear = near.slice(0, 5);
-    renderNearList();
 
     var insideZone = {};
     var alerts = [];
     for (var k = 0; k < candidates.length; k++) {
       var item = candidates[k];
       var c = item.cam, meters = item.meters, key = c.key;
-      if (c.kind !== '후면') continue; // 후면만 알림 (전면·미상은 목록에만)
+      if (c.kind !== '후면') continue; // 후면만 알림
       if (meters > ALERT_RADIUS_M) {
         if (accuracyOk) {
           camAlert.lastDistance[key] = meters;
@@ -3986,6 +3908,7 @@
       var top = alerts[0];
       showCamBanner(top);
       beepCam();
+      speakCam('후면 단속 카메라가 있습니다');
       log('[단속카메라] 🚨 후면 단속카메라 근접 · ' + Math.round(top.meters) + 'm · ' +
         (top.cam.road || '도로명 없음') + (top.cam.speedLimit ? ' · 제한 ' + top.cam.speedLimit + 'km/h' : '') +
         ' · 접근=' + (camAlert.approaches[top.cam.key] || 0) + '회 · 이동=' + (moving ? '예' : '아니오'), 'warn');
@@ -4027,8 +3950,6 @@
         strokeLineJoin: 'round'
       });
       log('[GPS] 네이버 지도 초기화 완료 · zoom ' + map.getZoom() + ' · center ' + map.getCenter().toString(), 'ok');
-      renderCameraMarkers();
-      renderOilMarkers();
       return map;
     }).catch(function (err) {
       mapPromise = null;
@@ -4047,7 +3968,7 @@
     return (err.message || '알 수 없는 오류');
   }
 
-  // GPS 위치 추적 시작 — 운행 시작 버튼과 '📌 내 위치 켜기' 버튼이 함께 씁니다.
+  // GPS 위치 추적 시작 — 운행 정보 탭에 들어오면 자동으로 켜고, '▶ 운행 시작' 버튼도 함께 켭니다.
   // 위치 권한 거부 등 오류는 비동기 오류 콜백에서 처리하므로 호출한 쪽(운행 시작)은 멈추지 않습니다.
   function startGeo() {
     ensureAudio();
@@ -4062,8 +3983,6 @@
     ensureMap().catch(function () {});
     if (watchId !== null) return false;
 
-    $('geoStartBtn').disabled = true;
-    $('geoStopBtn').disabled = false;
     log('[GPS] watchPosition 시작 (enableHighAccuracy=true)');
 
     try {
@@ -4104,29 +4023,8 @@
         }
 
         if (map && typeof naver !== 'undefined' && naver.maps) {
+          placeMyMarker(c.latitude, c.longitude, accuracyM);
           var latlng = new naver.maps.LatLng(c.latitude, c.longitude);
-          if (!marker) {
-            marker = new naver.maps.Marker({
-              position: latlng,
-              map: map,
-              icon: { content: '<div class="gps-dot"></div>', size: new naver.maps.Size(22, 22), anchor: new naver.maps.Point(11, 11) },
-              zIndex: 100
-            });
-          } else {
-            marker.setPosition(latlng);
-          }
-          if (accuracyM != null) {
-            if (!accuracyCircle) {
-              accuracyCircle = new naver.maps.Circle({
-                map: map, center: latlng, radius: accuracyM,
-                strokeColor: '#3b82f6', strokeOpacity: 1, strokeWeight: 1,
-                fillColor: '#3b82f6', fillOpacity: 0.15, clickable: false
-              });
-            } else {
-              accuracyCircle.setCenter(latlng);
-              accuracyCircle.setRadius(accuracyM);
-            }
-          }
           trailPoints.push(latlng);
           if (trailPoints.length > 500) trailPoints.shift();
           if (trail) trail.setPath(trailPoints.slice());
@@ -4134,7 +4032,6 @@
           if (firstFix) {
             firstFix = false;
             map.morph(latlng, 16);
-            renderCameraMarkers();
           } else {
             map.panTo(latlng);
           }
@@ -4150,53 +4047,100 @@
         var txt = geoErrorText(err);
         log('[GPS] 위치 오류: ' + txt, 'err');
         toast(err && err.code === 1 ? '위치 권한을 허용해 주세요' : '위치를 가져오지 못했어요 · 잠시 후 다시 시도해 주세요', 2400);
-        if (err && err.code === 1) {
-          if (watchId !== null) {
-            try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
-            watchId = null;
-          }
-          $('geoStartBtn').disabled = false;
-          $('geoStopBtn').disabled = true;
+        if (err && err.code === 1 && watchId !== null) {
+          try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+          watchId = null;
         }
       }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 });
     } catch (e) {
       watchId = null;
-      $('geoStartBtn').disabled = false;
-      $('geoStopBtn').disabled = true;
       log('[GPS] watchPosition 시작 실패: ' + (e && e.message ? e.message : String(e)), 'err');
       return false;
     }
     return true;
   }
 
-  // GPS 위치 추적 중지 — '위치 끄기' 버튼과 운행 종료 시 함께 씁니다.
+  // GPS 위치 추적 중지 — 운행 종료 시(지도 탭을 보고 있지 않을 때) 함께 씁니다.
   function stopGeo() {
-    if (watchId === null) {
-      $('geoStartBtn').disabled = false;
-      $('geoStopBtn').disabled = true;
-      return false;
-    }
+    if (watchId === null) return false;
     try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
     watchId = null;
-    $('geoStartBtn').disabled = false;
-    $('geoStopBtn').disabled = true;
     log('[GPS] 위치 추적 중지');
     return true;
   }
 
-  $('geoStartBtn').addEventListener('click', function () { startGeo(); });
-  $('geoStopBtn').addEventListener('click', function () { stopGeo(); });
+  // 지도에 내 위치(파란 점)와 정확도 원을 그립니다.
+  function placeMyMarker(lat, lon, accuracyM) {
+    if (!map || typeof naver === 'undefined' || !naver.maps) return;
+    var latlng = new naver.maps.LatLng(lat, lon);
+    if (!marker) {
+      marker = new naver.maps.Marker({
+        position: latlng, map: map,
+        icon: { content: '<div class="gps-dot"></div>', size: new naver.maps.Size(22, 22), anchor: new naver.maps.Point(11, 11) },
+        zIndex: 100
+      });
+    } else {
+      marker.setPosition(latlng);
+    }
+    if (accuracyM != null) {
+      if (!accuracyCircle) {
+        accuracyCircle = new naver.maps.Circle({
+          map: map, center: latlng, radius: accuracyM,
+          strokeColor: '#3b82f6', strokeOpacity: 1, strokeWeight: 1,
+          fillColor: '#3b82f6', fillOpacity: 0.15, clickable: false
+        });
+      } else {
+        accuracyCircle.setCenter(latlng);
+        accuracyCircle.setRadius(accuracyM);
+      }
+    }
+  }
 
-  $('camReloadBtn').addEventListener('click', function () { loadCameras(); });
+  // 🎯 현재 위치 — 지도를 내 GPS 위치로 즉시 이동·센터링합니다.
+  var locateBusy = false;
+  function locateMe() {
+    if (locateBusy) return;
+    ensureAudio();
+    ensureMap().then(function () {
+      var fresh = lastGeoLat != null && lastGeoLon != null && (Date.now() - lastGeoAt) <= 30000;
+      if (fresh) {
+        var ll = new naver.maps.LatLng(lastGeoLat, lastGeoLon);
+        if (map.getZoom() < 15) map.morph(ll, 16); else map.panTo(ll);
+        placeMyMarker(lastGeoLat, lastGeoLon, null);
+        log('[GPS] 현재 위치로 이동 · ' + lastGeoLat.toFixed(5) + ',' + lastGeoLon.toFixed(5), 'ok');
+        toast('현재 위치로 이동했어요', 1400);
+        return;
+      }
+      if (!('geolocation' in navigator)) {
+        toast('이 브라우저에서는 위치를 쓸 수 없어요', 2200);
+        return;
+      }
+      locateBusy = true;
+      toast('현재 위치를 찾는 중…', 1400);
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        locateBusy = false;
+        var c = pos.coords;
+        var acc = (typeof c.accuracy === 'number' && isFinite(c.accuracy)) ? c.accuracy : null;
+        lastGeoLat = c.latitude;
+        lastGeoLon = c.longitude;
+        lastGeoAt = pos.timestamp || Date.now();
+        firstFix = false;
+        placeMyMarker(c.latitude, c.longitude, acc);
+        if (map && typeof naver !== 'undefined' && naver.maps) map.morph(new naver.maps.LatLng(c.latitude, c.longitude), 16);
+        if (watchId === null) { try { startGeo(); } catch (e) {} }
+        log('[GPS] 현재 위치 획득 · ' + c.latitude.toFixed(5) + ',' + c.longitude.toFixed(5) + ' · ±' + Math.round(acc || 0) + 'm', 'ok');
+        toast('현재 위치로 이동했어요', 1400);
+      }, function (err) {
+        locateBusy = false;
+        log('[GPS] 현재 위치 획득 실패 · ' + geoErrorText(err), 'err');
+        toast(err && err.code === 1 ? '위치 권한을 허용해 주세요' : '현재 위치를 가져오지 못했어요 · 잠시 후 다시 시도해 주세요', 2400);
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 2000 });
+    }).catch(function () {
+      toast('지도를 불러오지 못했어요', 2000);
+    });
+  }
 
-  $('camFitBtn').addEventListener('click', function () {
-    if (!cameras.length) { toast('카메라 데이터를 먼저 불러와 주세요', 1800); return; }
-    ensureMap().then(function (m) {
-      if (!m || typeof naver === 'undefined' || !naver.maps) return;
-      var pts = cameras.map(function (c) { return new naver.maps.LatLng(c.lat, c.lon); });
-      m.fitBounds(pts, { top: 120, right: 40, bottom: 70, left: 40 });
-    }).catch(function () {});
-  });
+  $('topLocateBtn').addEventListener('click', locateMe);
 
   // ============================================================================
   // ⛽ 주변 최저가 주유소 (오피넷 프록시 Worker) — baemin-rate-tracker GasStationRepository · Katec 이식
@@ -4276,10 +4220,7 @@
     return (Math.atan2(y, x) / toRad + 360) % 360;
   }
 
-  var oilState = { loading: false, stations: [], fetchedAt: 0, fromCache: false, error: '', baseLabel: '' };
-  var oilMarkers = [];
-  var oilInfoWindow = null;
-  var oilMarkersVisible = true;
+  var oilState = { loading: false, locating: false, stations: [], fetchedAt: 0, fromCache: false, error: '', baseLabel: '' };
 
   function oilBrandLabel(code) {
     var u = String(code || '').toUpperCase();
@@ -4386,10 +4327,10 @@
     else if (oilState.stations.length) st.innerHTML = '<span class="badge ok">' + oilState.stations.length + '곳 ✓</span>';
     else st.innerHTML = '<span class="badge gray">대기</span>';
 
-    $('oilBase').textContent = oilState.baseLabel ? (oilState.baseLabel + ' · 반경 3km · 휘발유') : '-';
+    $('oilBase').textContent = oilState.baseLabel ? (oilState.baseLabel + ' · 반경 3km · 휘발유') : '반경 3km · 휘발유';
     $('oilUpdated').textContent = oilState.fetchedAt
       ? ('최근 갱신 · ' + fmtDateTime(oilState.fetchedAt).slice(6) + (oilState.fromCache ? ' (5분 캐시)' : ''))
-      : '-';
+      : '최근 갱신 · -';
 
     var box = $('oilList');
     box.textContent = '';
@@ -4404,8 +4345,7 @@
     }
 
     oilState.stations.slice(0, OIL_TOP_N).forEach(function (station, idx) {
-      var row = document.createElement('button');
-      row.type = 'button';
+      var row = document.createElement('div');
       row.className = 'oil-item';
       row.setAttribute('aria-label', (idx + 1) + '위 ' + station.name + ' ' + oilPriceText(station.price));
 
@@ -4437,12 +4377,6 @@
       right.appendChild(priceEl);
       right.appendChild(distEl);
       row.appendChild(right);
-
-      row.addEventListener('click', function () {
-        if (map && typeof naver !== 'undefined' && naver.maps) {
-          map.panTo(new naver.maps.LatLng(station.lat, station.lon));
-        }
-      });
       box.appendChild(row);
     });
 
@@ -4455,41 +4389,34 @@
     }
   }
 
-  function renderOilMarkers() {
-    if (!map || typeof naver === 'undefined' || !naver.maps) return;
-    oilMarkers.forEach(function (m) { try { m.setMap(null); } catch (e) {} });
-    oilMarkers = [];
-    if (oilInfoWindow) { try { oilInfoWindow.close(); } catch (e) {} }
-    if (!oilMarkersVisible || !oilState.stations.length) return;
-    if (!oilInfoWindow) {
-      oilInfoWindow = new naver.maps.InfoWindow({
-        content: '', maxWidth: 260, backgroundColor: '#FFFFFF', borderColor: '#F2E2B8', borderWidth: 1
-      });
-    }
-    oilState.stations.slice(0, OIL_TOP_N).forEach(function (station) {
-      var html = '<div class="oil-pin">⛽ ' + escHtml(oilPriceText(station.price)) + '</div>';
-      var m = new naver.maps.Marker({
-        position: new naver.maps.LatLng(station.lat, station.lon),
-        map: map,
-        icon: { content: html, size: new naver.maps.Size(74, 24), anchor: new naver.maps.Point(37, 12) },
-        title: '⛽ ' + station.name,
-        zIndex: 50
-      });
-      naver.maps.Event.addListener(m, 'click', function () {
-        oilInfoWindow.setContent('<div class="oil-info"><b>' + escHtml(station.name) + '</b><br>' +
-          escHtml((station.brand ? station.brand + ' · ' : '') + '휘발유 ' + oilPriceText(station.price)) + '<br>' +
-          escHtml(oilDistanceText(station.distanceM)) + '</div>');
-        oilInfoWindow.open(map, m);
-      });
-      oilMarkers.push(m);
-    });
-  }
-
   function loadOilStations(force) {
     if (oilState.loading) return;
     var center = currentOilCenter();
     if (!center) {
-      oilState.error = '위치를 확인할 수 없어요 · 내 위치를 켜거나 지도를 불러와 주세요';
+      // GPS·지도가 아직 준비되지 않았으면 위치를 한 번 직접 받아 옵니다.
+      if ('geolocation' in navigator) {
+        oilState.locating = true;
+        oilState.loading = true;
+        oilState.error = '';
+        updateOilUI();
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          var c = pos.coords;
+          oilState.locating = false;
+          oilState.loading = false;
+          lastGeoLat = c.latitude;
+          lastGeoLon = c.longitude;
+          lastGeoAt = Date.now();
+          loadOilStations(force);
+        }, function (err) {
+          oilState.locating = false;
+          oilState.loading = false;
+          oilState.error = '위치를 확인할 수 없어요 · ' + geoErrorText(err);
+          updateOilUI();
+          toast('주유소를 찾을 위치를 확인할 수 없어요', 2200);
+        }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 2000 });
+        return;
+      }
+      oilState.error = '위치를 확인할 수 없어요 · 현재 위치 버튼을 눌러 주세요';
       updateOilUI();
       toast('주유소를 찾을 위치를 확인할 수 없어요', 2200);
       return;
@@ -4503,7 +4430,6 @@
         oilState.fromCache = true;
         oilState.error = '';
         updateOilUI();
-        renderOilMarkers();
         log('[주유소] 5분 캐시 사용 · ' + oilState.stations.length + '곳', 'info');
         return;
       }
@@ -4548,7 +4474,6 @@
         writeOilCache(center.lat, center.lon, oilState.fetchedAt, stations);
         log('[주유소] ' + stations.length + '곳 불러옴' + (stations.length ? ' · 최저 ' + oilPriceText(stations[0].price) : ''), 'ok');
         updateOilUI();
-        renderOilMarkers();
       })
       .catch(function (err) {
         oilState.loading = false;
@@ -4559,23 +4484,28 @@
         oilState.error = msg;
         log('[주유소] 불러오기 실패 · ' + msg, 'err');
         updateOilUI();
-        renderOilMarkers();
       });
   }
 
-  function autoLoadOilIfNeeded() {
-    if (oilState.loading) return;
-    if (oilState.stations.length && (Date.now() - oilState.fetchedAt) < OIL_CACHE_MS) return;
-    if (!currentOilCenter()) return;
+  // ⛽ 주유소 시트 열기/닫기 — 열 때만 조회합니다(5분 캐시).
+  var oilSheetBackdrop = $('oilSheetBackdrop');
+  function openOilSheet() {
+    oilSheetBackdrop.hidden = false;
+    log('[주유소] 창 열기');
     loadOilStations(false);
   }
-
-  $('oilReloadBtn').addEventListener('click', function () { loadOilStations(true); });
-  $('oilMarkerToggle').addEventListener('change', function () {
-    oilMarkersVisible = !!$('oilMarkerToggle').checked;
-    renderOilMarkers();
-    log('[주유소] 지도 마커 ' + (oilMarkersVisible ? '표시' : '숨김'));
+  function closeOilSheet() {
+    oilSheetBackdrop.hidden = true;
+  }
+  $('topOilBtn').addEventListener('click', openOilSheet);
+  $('oilSheetClose').addEventListener('click', closeOilSheet);
+  oilSheetBackdrop.addEventListener('click', function (e) {
+    if (e.target === oilSheetBackdrop) closeOilSheet();
   });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !oilSheetBackdrop.hidden) closeOilSheet();
+  });
+  $('oilReloadBtn').addEventListener('click', function () { loadOilStations(true); });
 
   // ============================================================================
   // 📷 단속카메라 제보 (Worker /camera-report 중계)
@@ -4584,7 +4514,7 @@
   //   - 헤더 X-Report-Message: coldao report yyyy-MM-dd HH:mm:ss <위도 6자리>/<경도 6자리> bearing=<0~359 또는 ?>
   // ============================================================================
   var reportPhotoInput = $('reportPhotoInput');
-  var cameraReportBtn = $('cameraReportBtn');
+  var topReportBtn = $('topReportBtn');
   var reportBusy = false;
   var lastReportAt = 0;
   var lastReportResult = '';
@@ -4679,17 +4609,16 @@
       img.src = url;
     });
   }
-  function setReportStatus(badgeClass, badgeText, metaText) {
-    $('reportStatus').innerHTML = '<span class="badge ' + badgeClass + '">' + escHtml(badgeText) + '</span>';
-    if (metaText != null) $('reportMeta').textContent = metaText;
+  function setReportBusy(on) {
+    reportBusy = !!on;
+    if (topReportBtn) topReportBtn.disabled = reportBusy;
   }
   function submitCameraReport(file) {
     if (reportBusy) return;
-    reportBusy = true;
-    cameraReportBtn.disabled = true;
+    setReportBusy(true);
     var at = new Date();
     reportPhotoInput.value = '';
-    setReportStatus('wait', '처리 중…', '위치·사진 확인 중…');
+    toast('단속카메라 제보를 보내는 중…', 1800);
     log('[제보] 단속카메라 제보 처리 시작 · 사진 ' + Math.round((file && file.size || 0) / 1024) + 'KB');
 
     requestReportLocation()
@@ -4720,25 +4649,21 @@
             throw new Error(errMsg);
           }
           if (t === 'Hello World!') throw new Error('Worker가 아직 통합 코드로 배포되지 않았어요 (Hello World 응답)');
-          reportBusy = false;
-          cameraReportBtn.disabled = false;
+          setReportBusy(false);
           lastReportAt = at.getTime();
           lastReportResult = 'ok';
-          setReportStatus('ok', '접수 ✓', fmtDateTime(lastReportAt) + ' · 접수 (HTTP ' + r.res.status + ')');
           toast('단속카메라 제보가 접수됐어요!', 2600);
           log('[제보] 단속카메라 제보 접수 · ' + r.filename + ' · HTTP ' + r.res.status, 'ok');
         });
       })
       .catch(function (err) {
-        reportBusy = false;
-        cameraReportBtn.disabled = false;
+        setReportBusy(false);
         lastReportAt = at.getTime();
         lastReportResult = 'error';
         var msg = err && err.message ? err.message : String(err);
         if (msg === 'Failed to fetch' || msg === 'Load failed' || msg === 'NetworkError when attempting to fetch resource.') {
           msg = '서버에 연결하지 못했어요 (Worker 배포·CORS 확인)';
         }
-        setReportStatus('no', '실패', fmtDateTime(lastReportAt) + ' · 실패 (' + msg.slice(0, 48) + ')');
         toast('제보를 보내지 못했어요 · ' + msg.slice(0, 60), 3000);
         log('[제보] 단속카메라 제보 실패 · ' + msg, 'err');
       });
@@ -4753,7 +4678,7 @@
     }
     submitCameraReport(file);
   }
-  cameraReportBtn.addEventListener('click', function () {
+  topReportBtn.addEventListener('click', function () {
     if (reportBusy) return;
     reportPhotoInput.value = '';
     reportPhotoInput.click(); // 사용자 제스처 안에서 바로 열어야 iOS 사파리에서 파일 선택창이 뜹니다
@@ -4792,9 +4717,11 @@
     katec: { fromWgs84: Katec.fromWgs84, toWgs84: Katec.toWgs84 },
     parseOilStations: parseOilStations,
     oilState: function () {
-      return { loading: oilState.loading, error: oilState.error, fromCache: oilState.fromCache, fetchedAt: oilState.fetchedAt, baseLabel: oilState.baseLabel, stations: oilState.stations, markers: oilMarkers.length };
+      return { loading: oilState.loading, error: oilState.error, fromCache: oilState.fromCache, fetchedAt: oilState.fetchedAt, baseLabel: oilState.baseLabel, stations: oilState.stations, sheetOpen: !oilSheetBackdrop.hidden };
     },
     loadOilStations: loadOilStations,
+    locateMe: locateMe,
+    speakCam: speakCam,
     reportFormat: function (ms, lat, lon, bearing) {
       var d = new Date(ms || Date.now());
       return { filename: reportFilename(d), message: reportMessage(d, lat, lon, bearing) };
@@ -4823,7 +4750,7 @@
     setDayRideMillis: setDayRideMillis,
     editDayRide: editDayRide,
     setDevMode: setDevMode,
-    state: function () { return { cloud: cloud, local: localEntries, pending: pendingEntries, cameras: cameras.length, mapReady: !!map, cameraMarkers: cameraMarkers.length, naverAuthFailed: naverAuthFailed, mapCenter: (map && map.getCenter) ? map.getCenter().toString() : null, mapZoom: (map && map.getZoom) ? map.getZoom() : null }; }
+    state: function () { return { cloud: cloud, local: localEntries, pending: pendingEntries, cameras: cameras.length, mapReady: !!map, myMarker: !!marker, naverAuthFailed: naverAuthFailed, mapCenter: (map && map.getCenter) ? map.getCenter().toString() : null, mapZoom: (map && map.getZoom) ? map.getZoom() : null }; }
   };
 
   ensureFirebase().catch(function () {});
