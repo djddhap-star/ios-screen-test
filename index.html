@@ -344,6 +344,11 @@
   .switch input:checked + .sw-track { background: var(--brand); border-color: var(--brand); }
   .switch input:checked + .sw-track::after { left: 4px; transform: translate(20px, -50%); width: 22px; height: 22px; background: #fff; }
   .switch input:disabled + .sw-track { opacity: 0.5; }
+  .card.cam-alert-focus { animation: camAlertFocus 1.6s ease-out 1; }
+  @keyframes camAlertFocus {
+    0%, 45% { box-shadow: 0 0 0 3px var(--brand), 0 6px 18px rgba(42, 193, 188, 0.28); border-color: var(--brand); }
+    100% { box-shadow: 0 0 0 0 rgba(42, 193, 188, 0), 0 1px 4px rgba(15, 31, 29, 0.05); border-color: var(--track); }
+  }
 
   /* ===== 장부 · 폼 ===== */
   .auth-form { display: grid; gap: 8px; margin: 8px 0; }
@@ -926,6 +931,17 @@
     <!-- ===================== TAB 4: 설정 (계정 · 정산 자동 인식 · 내 기기 기록) ===================== -->
     <section id="tab-settings" class="tab-panel" hidden>
 
+      <div class="card" id="camAlertCard">
+        <h2>🚨 후면 단속카메라 안내</h2>
+        <div class="switch-row">
+          <span class="switch-label">후면 단속카메라 안내<small>150m 앞에서 배너·비프·음성으로 알려줘요. 끄면 알리지 않아요.</small></span>
+          <label class="switch" aria-label="후면 단속카메라 안내 켜기">
+            <input type="checkbox" id="camAlertToggle" checked>
+            <span class="sw-track"></span>
+          </label>
+        </div>
+      </div>
+
       <div class="card">
         <h2>🔐 콜다오 계정</h2>
         <div id="authSignedOut">
@@ -1026,6 +1042,29 @@
           <button id="oilReloadBtn" class="btn btn-secondary" type="button">⛽ 주유소 새로고침</button>
         </div>
         <p class="hint" style="text-align:center">오피넷 휘발유(B027) · 반경 3km · 가격순 상위 5곳 · 5분 캐시</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⚙️ 운행 설정 시트 — 운행 정보 탭 오른쪽 위 톱니를 누르면 바로 열립니다 -->
+  <div id="camSettingsBackdrop" class="sheet-backdrop" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="camSettingsTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="camSettingsTitle">⚙️ 운행 설정</h2>
+        <button id="camSettingsClose" class="sheet-close" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="card" style="margin-bottom:0">
+          <h2>🚨 후면 단속카메라 안내</h2>
+          <div class="switch-row">
+            <span class="switch-label">배너·알림음·음성<small>150m 앞에서 알려줘요. 끄면 배너·비프·음성이 모두 나오지 않아요.</small></span>
+            <label class="switch" aria-label="후면 단속카메라 안내 켜기 (운행 설정)">
+              <input type="checkbox" id="camAlertToggleSheet" checked>
+              <span class="sw-track"></span>
+            </label>
+          </div>
+        </div>
+        <p class="hint" style="text-align:center;margin:10px 0 0">설정 탭의 🚨 후면 단속카메라 안내 스위치와 항상 함께 바뀌어요.</p>
       </div>
     </div>
   </div>
@@ -1279,7 +1318,23 @@
     b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
   });
   $('acctPill').addEventListener('click', function () { switchTab('settings'); });
-  $('gpsGearBtn').addEventListener('click', function () { switchTab('settings'); });
+  // 운행 정보 탭의 ⚙️ 설정 톱니: 로그인 설정 탭으로 보내지 않고, 운행 정보 화면 위에서
+  // 바로 ⚙️ 운행 설정 바텀시트를 엽니다 (안드로이드와 같은 자리·흐름).
+  var camSettingsBackdrop = $('camSettingsBackdrop');
+  function openCamSettingsSheet() {
+    if (!camSettingsBackdrop) return;
+    camSettingsBackdrop.hidden = false;
+  }
+  function closeCamSettingsSheet() {
+    if (camSettingsBackdrop) camSettingsBackdrop.hidden = true;
+  }
+  $('gpsGearBtn').addEventListener('click', function () { openCamSettingsSheet(); });
+  if (camSettingsBackdrop) {
+    $('camSettingsClose').addEventListener('click', closeCamSettingsSheet);
+    camSettingsBackdrop.addEventListener('click', function (e) {
+      if (e.target === camSettingsBackdrop) closeCamSettingsSheet();
+    });
+  }
 
   // ============ 개발자 진단 모드 (상단 툴바 제목 '🛵 콜다오' 5회 연속 탭) ============
   // 기본 화면에서는 디버그 아코디언 4개(화면 공유·OCR·기기·로그)를 숨기고,
@@ -3599,15 +3654,16 @@
   //     사파리와 홈 화면 바로가기(Standalone)처럼 저장소가 따로인 화면끼리도
   //     같은 계정으로 로그인하면 설정이 이어집니다.
   // ============================================================================
-  var prefs = { sound: true, ocr: false, goal: 0, updatedAt: 0 };
+  var prefs = { sound: true, ocr: false, camAlert: true, goal: 0, updatedAt: 0 };
 
   function loadPrefs() {
-    var out = { sound: true, ocr: false, goal: 0, updatedAt: 0 };
+    var out = { sound: true, ocr: false, camAlert: true, goal: 0, updatedAt: 0 };
     try {
       var obj = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
       if (obj && typeof obj === 'object') {
         if (typeof obj.sound === 'boolean') out.sound = obj.sound;
         if (typeof obj.ocr === 'boolean') out.ocr = obj.ocr;
+        if (typeof obj.camAlert === 'boolean') out.camAlert = obj.camAlert;
         var g = Number(obj.goal);
         if (isFinite(g) && g > 0) out.goal = g;
         out.updatedAt = Number(obj.updatedAt) || 0;
@@ -3630,6 +3686,12 @@
 
   function applyPrefsToUI() {
     soundEnabled = prefs.sound !== false;
+    camAlertEnabled = prefs.camAlert !== false;
+    var camToggle = $('camAlertToggle');
+    if (camToggle) camToggle.checked = camAlertEnabled;
+    var camToggleSheet = $('camAlertToggleSheet');
+    if (camToggleSheet) camToggleSheet.checked = camAlertEnabled;
+    if (!camAlertEnabled) suppressCamAlertOutput();
     monthlyGoal = prefs.goal > 0 ? prefs.goal : 0;
     try { localStorage.setItem(GOAL_KEY, String(monthlyGoal)); } catch (e) {}
     if (prefs.ocr && !ocrEnabled) {
@@ -3660,6 +3722,7 @@
         iosPrefs: {
           sound: prefs.sound !== false,
           ocr: !!prefs.ocr,
+          camAlert: prefs.camAlert !== false,
           goal: prefs.goal > 0 ? prefs.goal : 0,
           updatedAt: prefs.updatedAt || Date.now()
         }
@@ -3689,13 +3752,14 @@
         prefs = {
           sound: (typeof p.sound === 'boolean') ? p.sound : true,
           ocr: !!p.ocr,
+          camAlert: (typeof p.camAlert === 'boolean') ? p.camAlert : true,
           goal: Math.max(0, Math.round(Number(p.goal) || 0)),
           updatedAt: cloudAt || prefs.updatedAt
         };
         savePrefs(false);
         applyPrefsToUI();
         renderLedger();
-        log('☁️ 계정 설정 복원 · 소리 ' + (prefs.sound ? '켬' : '끔') + ' · 자동 인식 ' + (prefs.ocr ? '켬' : '끔'), 'ok');
+        log('☁️ 계정 설정 복원 · 소리 ' + (prefs.sound ? '켬' : '끔') + ' · 자동 인식 ' + (prefs.ocr ? '켬' : '끔') + ' · 카메라 안내 ' + (prefs.camAlert !== false ? '켬' : '끔'), 'ok');
       } else if (prefs.updatedAt > cloudAt) {
         pushPrefsToCloud();
       }
@@ -3703,6 +3767,36 @@
       log('☁️ 설정 불러오기 실패 · ' + errText(err), 'warn');
     });
   }
+
+  // 🚨 후면 단속카메라 안내 켜기/끄기 — 설정 탭 스위치와 운행 정보 ⚙️ 시트 스위치가 항상 함께 바뀝니다.
+  //   기본 ON · localStorage + Firebase iosPrefs 저장
+  function setCamAlertEnabled(on) {
+    camAlertEnabled = !!on;
+    var a = $('camAlertToggle');
+    if (a && a.checked !== camAlertEnabled) a.checked = camAlertEnabled;
+    var b = $('camAlertToggleSheet');
+    if (b && b.checked !== camAlertEnabled) b.checked = camAlertEnabled;
+    setPref('camAlert', camAlertEnabled);
+    if (!camAlertEnabled) {
+      suppressCamAlertOutput();
+      log('후면 단속카메라 안내 꺼짐');
+    } else {
+      camAlert.hasLast = false;
+      camAlert.moveStreak = 0;
+      camAlert.lastDistance = {};
+      camAlert.lastDistanceAt = {};
+      camAlert.approaches = {};
+      camAlert.lastAlertAt = {};
+      camAlert.alertedInPass = {};
+      log('후면 단속카메라 안내 켜짐');
+    }
+  }
+  (function initCamAlertToggles() {
+    [$('camAlertToggle'), $('camAlertToggleSheet')].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('change', function () { setCamAlertEnabled(!!el.checked); });
+    });
+  })();
 
   // ---- 화면 글자 비교용: 소문자 · 공백/가운데점 제거 (JudgeText.flatten 과 같음) ----
   function compactText(raw) {
@@ -4053,6 +4147,7 @@
     lastDistance: {}, lastDistanceAt: {}, approaches: {}, lastAlertAt: {}, alertedInPass: {}
   };
   var soundEnabled = true;
+  var camAlertEnabled = true;
   var audioCtx = null;
   var bannerTimer = null;
 
@@ -4218,6 +4313,7 @@
   }
 
   function showCamBanner(alert) {
+    if (!camAlertEnabled) return;
     var el = $('camBanner');
     var sub = (alert.cam.road || alert.cam.district || '도로 정보 없음') +
       (alert.cam.speedLimit ? ' · 제한 ' + alert.cam.speedLimit + 'km/h' : '') +
@@ -4252,7 +4348,7 @@
     } catch (e) {}
   }
   function beepCam() {
-    if (!soundEnabled || !audioCtx) return;
+    if (!soundEnabled || !camAlertEnabled || !audioCtx) return;
     try {
       var now = audioCtx.currentTime;
       for (var i = 0; i < 2; i++) {
@@ -4274,7 +4370,7 @@
 
   // 안드로이드 CameraAlert 와 같은 문장을 폰의 한국어 TTS 로 읽어 줍니다. (같게 말하는 중이면 겹치지 않게 무시)
   function speakCam(text) {
-    if (!soundEnabled) return;
+    if (!soundEnabled || !camAlertEnabled) return;
     try {
       if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
@@ -4300,7 +4396,20 @@
     return { alert: true, detail: '알림' };
   }
 
+  // 안내를 끄면 떠 있던 배너·예약된 배너 타이머·읽고 있던 음성을 모두 멈춥니다.
+  function suppressCamAlertOutput() {
+    var el = $('camBanner');
+    if (el) el.hidden = true;
+    if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+    try {
+      if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (e) {}
+  }
+
   function evaluateCameraAlerts(lat, lon, speedMps, accuracyM, now) {
+    if (!camAlertEnabled) return;
     var accuracyOk = (accuracyM == null || accuracyM <= ACCURACY_MAX_M);
     var moved = camAlert.hasLast ? distanceMeters(camAlert.lastLat, camAlert.lastLon, lat, lon) : 0;
     var moveStreak = moved >= STILL_MOVE_M ? camAlert.moveStreak + 1 : 0;
@@ -4962,6 +5071,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !oilSheetBackdrop.hidden) closeOilSheet();
+    if (e.key === 'Escape' && camSettingsBackdrop && !camSettingsBackdrop.hidden) closeCamSettingsSheet();
   });
   $('oilReloadBtn').addEventListener('click', function () { loadOilStations(true); });
 
@@ -5181,6 +5291,23 @@
     loadOilStations: loadOilStations,
     locateMe: locateMe,
     speakCam: speakCam,
+    camAlertState: function () {
+      return {
+        enabled: camAlertEnabled,
+        pref: prefs.camAlert,
+        toggleChecked: $('camAlertToggle') ? $('camAlertToggle').checked : null,
+        sheetToggleChecked: $('camAlertToggleSheet') ? $('camAlertToggleSheet').checked : null,
+        sheetOpen: camSettingsBackdrop ? !camSettingsBackdrop.hidden : null,
+        currentTab: currentTab,
+        bannerVisible: $('camBanner') ? !$('camBanner').hidden : null,
+        prefRaw: localStorage.getItem(PREFS_KEY)
+      };
+    },
+    setCamAlertEnabled: setCamAlertEnabled,
+    evaluateCameraAlerts: evaluateCameraAlerts,
+    showCamBanner: showCamBanner,
+    openCamSettingsSheet: openCamSettingsSheet,
+    cameras: function () { return cameras; },
     reportFormat: function (ms, lat, lon, bearing) {
       var d = new Date(ms || Date.now());
       return { filename: reportFilename(d), message: reportMessage(d, lat, lon, bearing) };
