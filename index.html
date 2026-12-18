@@ -326,6 +326,18 @@
   }
   .auth-msg { font-size: 12px; color: var(--reject); min-height: 17px; font-weight: 700; }
   .auth-msg.ok { color: #0B8A52; }
+  .auth-check { font-size: 11.5px; font-weight: 700; min-height: 16px; margin: -2px 0 6px; padding-left: 2px; color: var(--ink-soft); }
+  .auth-check.ok { color: #0B8A52; }
+  .auth-check.err { color: var(--reject); }
+  .terms-check-row {
+    display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 4px;
+    padding: 10px 12px; border-radius: 14px;
+    background: var(--surface-soft); border: 1px solid var(--track);
+    font-size: 12.5px; color: var(--ink); line-height: 1.4; cursor: pointer;
+    -webkit-user-select: none; user-select: none;
+  }
+  .terms-check-row input { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--brand); }
+  .terms-check-row b { color: var(--brand-dark); }
   .platform-row { margin-bottom: 8px; }
   select.platform-select {
     appearance: none; -webkit-appearance: none;
@@ -542,8 +554,8 @@
   .bottom-nav {
     position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; bottom: 0; z-index: 50;
     background: var(--white); border-top: 1px solid var(--track);
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     box-shadow: 0 -2px 10px rgba(27, 43, 42, 0.04);
   }
   .tab {
@@ -553,7 +565,7 @@
     cursor: pointer; touch-action: manipulation; color: var(--ink-soft);
   }
   .tab .tab-ic { font-size: 16px; line-height: 1.15; }
-  .tab .tab-lb { font-size: 10px; line-height: 1.2; }
+  .tab .tab-lb { font-size: 10px; line-height: 1.2; white-space: nowrap; }
   .tab.active { background: var(--brand-light); color: var(--brand-dark); }
   .tab.active .tab-lb { font-weight: 700; }
 </style>
@@ -586,10 +598,6 @@
               <span id="heroStatusText">운행 대기 중</span>
             </div>
           </div>
-          <label class="switch" aria-label="정산 자동 인식 켜기">
-            <input type="checkbox" id="ocrToggle">
-            <span class="sw-track"></span>
-          </label>
         </div>
         <div class="hero-desc">운행을 시작하면 배민커넥트·쿠팡이츠의 <b>배달완료</b> 화면에서 배달료를 자동으로 읽어 장부에 남겨요.</div>
         <button id="startBtn" class="btn btn-brand hero-btn" type="button">▶ 운행 시작</button>
@@ -611,15 +619,6 @@
         <h2>📊 플랫폼별 정산</h2>
         <div id="platformSummary" class="platform-summary"></div>
         <p class="hint">전체 기록을 배민 · 쿠팡 · 기타로 나눠 합산했어요.</p>
-      </div>
-
-      <div class="card">
-        <h2>🔍 정산 자동 인식</h2>
-        <div class="kv"><span class="k">인식 상태</span><span class="v" id="ocrStatus"><span class="badge gray">대기</span></span></div>
-        <div class="kv"><span class="k">확인 횟수</span><span class="v" id="ocrCount">0</span></div>
-        <div class="kv"><span class="k">저장 위치</span><span class="v" id="saveTarget">내 기기 저장</span></div>
-        <div class="ocr-progress" id="ocrProgressWrap"><div id="ocrProgressBar"></div></div>
-        <div id="detectBox" class="detect-box">아직 감지된 정산이 없습니다. 배민커넥트·쿠팡이츠에서 <b>배달완료</b> 화면이 뜨면 금액을 읽어 자동으로 기록해요.</div>
       </div>
 
       <details class="acc debug-acc" id="shareDebug">
@@ -732,32 +731,6 @@
       </div>
 
       <div class="card">
-        <h2>🔐 콜다오 계정</h2>
-        <div id="authSignedOut">
-          <p class="hint" style="margin-top:0">안드로이드 콜다오와 같은 이메일·비밀번호로 로그인하면 장부가 서로 이어져요. 처음이면 회원가입으로 바로 시작할 수 있어요. 로그인 전에도 내 기기에만 저장할 수 있어요.</p>
-          <div class="auth-form">
-            <input id="loginEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="이메일" aria-label="이메일">
-            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
-          </div>
-          <div class="btn-row lead">
-            <button id="loginBtn" class="btn btn-primary" type="button">로그인</button>
-            <button id="signupBtn" class="btn btn-secondary" type="button">회원가입</button>
-          </div>
-          <button id="resetBtn" class="btn btn-ghost block" type="button">비밀번호 재설정</button>
-          <div id="loginMsg" class="auth-msg" aria-live="polite"></div>
-        </div>
-        <div id="authSignedIn" hidden>
-          <div class="kv"><span class="k">로그인</span><span class="v" id="acctEmail">-</span></div>
-          <div class="kv"><span class="k">상태</span><span class="v" id="acctStatus"><span class="badge wait">불러오는 중…</span></span></div>
-          <div class="kv"><span class="k">마지막 동기화</span><span class="v" id="acctLastSync">-</span></div>
-          <div class="btn-row">
-            <button id="syncNowBtn" class="btn btn-secondary" type="button">지금 동기화</button>
-            <button id="logoutBtn" class="btn btn-ghost" type="button">로그아웃</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
         <h2>➕ 수동 추가</h2>
         <div class="manual-target" id="manualDateLabel">📅 오늘에 추가</div>
         <div class="ledger-form">
@@ -771,10 +744,7 @@
             <option value="ETC">기타</option>
           </select>
         </div>
-        <div class="btn-row lead">
-          <button id="manualAddBtn" class="btn btn-primary" type="button">+1건 추가</button>
-          <button id="ledgerClearBtn" class="btn btn-danger" type="button">로컬 기록 비우기</button>
-        </div>
+        <button id="manualAddBtn" class="btn btn-primary block" type="button">+1건 추가</button>
       </div>
 
       <div class="card">
@@ -783,21 +753,6 @@
         <div id="ledgerEmpty" class="empty-note">아직 기록이 없습니다. "+1건 추가"를 누르거나 정산 자동 인식을 켜 보세요.</div>
       </div>
 
-      <div class="card">
-        <h2>💾 백업 (JSON) 가져오기 / 내보내기</h2>
-        <p class="hint" style="margin-top:0">장부를 JSON(<code>{ "2026-12-01": { "pays": […], "m": 120 } }</code> · <code>m</code>은 운행 분)으로 내보내고, 붙여넣거나 파일로 골라 현재 장부에 합칩니다. 예전 <code>{ "2026-12-01": [pays…] }</code> 배열 형식도 그대로 읽고, 이미 있는 기록은 건너뛰어요.</p>
-        <textarea id="backupText" class="backup-text" rows="4" placeholder='{"2026-12-01": [{"a": 3000, "t": 1764572400000, "k": "AUTO", "m": "배달료"}]}' aria-label="백업 JSON"></textarea>
-        <div class="btn-row">
-          <button id="backupImportBtn" class="btn btn-primary" type="button">📋 붙여넣은 JSON 합치기</button>
-          <button id="backupExportBtn" class="btn btn-secondary" type="button">⬇️ JSON 내보내기</button>
-        </div>
-        <div class="btn-row">
-          <label class="file-btn" for="backupFile">📂 파일 선택 (JSON)</label>
-          <input id="backupFile" type="file" accept=".json,application/json,text/plain" hidden>
-          <button id="backupClearBtn" class="btn btn-ghost" type="button">텍스트 비우기</button>
-        </div>
-        <div id="backupMsg" class="auth-msg ok" aria-live="polite"></div>
-      </div>
     </section>
 
     <!-- ===================== TAB 3: 운행 정보 (단속카메라 GPS 지도) ===================== -->
@@ -850,6 +805,88 @@
         <div id="nearList" class="near-list"><div class="empty-note">위치를 켜면 근처 단속카메라를 거리순으로 보여줘요.</div></div>
       </div>
     </section>
+
+    <!-- ===================== TAB 4: 설정 (계정 · 정산 자동 인식 · 장부 백업) ===================== -->
+    <section id="tab-settings" class="tab-panel" hidden>
+
+      <div class="card">
+        <h2>🔐 콜다오 계정</h2>
+        <div id="authSignedOut">
+          <!-- 로그인 화면 -->
+          <div id="authModeLogin">
+            <p class="hint" style="margin-top:0">안드로이드 콜다오와 같은 이메일·비밀번호로 로그인하면 장부가 서로 이어져요. 로그인 전에도 내 기기에만 저장할 수 있어요.</p>
+            <div class="auth-form">
+              <input id="loginEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="이메일" aria-label="이메일">
+              <input id="loginPassword" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
+            </div>
+            <button id="loginBtn" class="btn btn-primary block" type="button">로그인</button>
+            <button id="resetBtn" class="btn btn-ghost block" type="button">비밀번호 재설정</button>
+            <button id="gotoSignupBtn" class="btn btn-secondary block" type="button">회원가입으로 이동</button>
+            <div id="loginMsg" class="auth-msg" aria-live="polite"></div>
+          </div>
+
+          <!-- 회원가입 화면: ① 이메일 ② 비밀번호 + 비밀번호 확인 ③ 약관 동의(필수) ④ 동의하고 가입하기 -->
+          <div id="authModeSignup" hidden>
+            <p class="hint" style="margin-top:0">이메일과 비밀번호로 계정을 만들어요. 비밀번호를 잊으면 가입한 이메일로 재설정 메일을 보내 드려요.</p>
+            <div class="auth-form">
+              <input id="signupEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="이메일 주소" aria-label="이메일 주소">
+              <input id="signupPassword" type="password" autocomplete="new-password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호">
+              <input id="signupPasswordConfirm" type="password" autocomplete="new-password" placeholder="비밀번호 확인" aria-label="비밀번호 확인">
+            </div>
+            <div id="signupPwMatch" class="auth-check" aria-live="polite"></div>
+            <label class="terms-check-row" for="signupTerms">
+              <input id="signupTerms" type="checkbox">
+              <span>이용약관 및 개인정보 처리방침에 동의합니다 <b>(필수)</b></span>
+            </label>
+            <button id="signupBtn" class="btn btn-primary block" type="button">동의하고 가입하기</button>
+            <button id="gotoLoginBtn" class="btn btn-ghost block" type="button">이미 계정이 있어요 — 로그인으로 이동</button>
+            <div id="signupMsg" class="auth-msg" aria-live="polite"></div>
+          </div>
+        </div>
+        <div id="authSignedIn" hidden>
+          <div class="kv"><span class="k">로그인</span><span class="v" id="acctEmail">-</span></div>
+          <div class="kv"><span class="k">상태</span><span class="v" id="acctStatus"><span class="badge wait">불러오는 중…</span></span></div>
+          <div class="kv"><span class="k">마지막 동기화</span><span class="v" id="acctLastSync">-</span></div>
+          <div class="btn-row">
+            <button id="syncNowBtn" class="btn btn-secondary" type="button">지금 동기화</button>
+            <button id="logoutBtn" class="btn btn-ghost" type="button">로그아웃</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔍 정산 자동 인식</h2>
+        <div class="switch-row">
+          <span class="switch-label">정산 자동 인식<small>운행을 시작하면 배민커넥트·쿠팡이츠의 배달완료 화면에서 배달료를 자동으로 읽어요</small></span>
+          <label class="switch" aria-label="정산 자동 인식 켜기">
+            <input type="checkbox" id="ocrToggle">
+            <span class="sw-track"></span>
+          </label>
+        </div>
+        <div class="kv"><span class="k">인식 상태</span><span class="v" id="ocrStatus"><span class="badge gray">대기</span></span></div>
+        <div class="kv"><span class="k">확인 횟수</span><span class="v" id="ocrCount">0</span></div>
+        <div class="kv"><span class="k">저장 위치</span><span class="v" id="saveTarget">내 기기 저장</span></div>
+        <div class="ocr-progress" id="ocrProgressWrap"><div id="ocrProgressBar"></div></div>
+        <div id="detectBox" class="detect-box">아직 감지된 정산이 없습니다. 배민커넥트·쿠팡이츠에서 <b>배달완료</b> 화면이 뜨면 금액을 읽어 자동으로 기록해요.</div>
+      </div>
+
+      <div class="card">
+        <h2>💾 장부 백업 (JSON 가져오기 / 내보내기)</h2>
+        <p class="hint" style="margin-top:0">장부를 JSON(<code>{ "2026-12-01": { "pays": […], "m": 120 } }</code> · <code>m</code>은 운행 분)으로 내보내고, 붙여넣거나 파일로 골라 현재 장부에 합칩니다. 예전 <code>{ "2026-12-01": [pays…] }</code> 배열 형식도 그대로 읽고, 이미 있는 기록은 건너뛰어요.</p>
+        <textarea id="backupText" class="backup-text" rows="4" placeholder='{"2026-12-01": [{"a": 3000, "t": 1764572400000, "k": "AUTO", "m": "배달료"}]}' aria-label="백업 JSON"></textarea>
+        <div class="btn-row">
+          <button id="backupImportBtn" class="btn btn-primary" type="button">📋 붙여넣은 JSON 합치기</button>
+          <button id="backupExportBtn" class="btn btn-secondary" type="button">⬇️ JSON 내보내기</button>
+        </div>
+        <div class="btn-row">
+          <label class="file-btn" for="backupFile">📂 파일 선택 (JSON)</label>
+          <input id="backupFile" type="file" accept=".json,application/json,text/plain" hidden>
+          <button id="backupClearBtn" class="btn btn-ghost" type="button">텍스트 비우기</button>
+        </div>
+        <div id="backupMsg" class="auth-msg ok" aria-live="polite"></div>
+        <button id="ledgerClearBtn" class="btn btn-danger block" type="button">📱 내 기기 기록 비우기</button>
+      </div>
+    </section>
   </main>
 
   <nav class="bottom-nav" role="tablist" aria-label="콜다오 탭">
@@ -861,6 +898,9 @@
     </button>
     <button class="tab" type="button" data-tab="ledger" role="tab" aria-selected="false">
       <span class="tab-ic">📅</span><span class="tab-lb">배달장부</span>
+    </button>
+    <button class="tab" type="button" data-tab="settings" role="tab" aria-selected="false">
+      <span class="tab-ic">⚙️</span><span class="tab-lb">설정</span>
     </button>
   </nav>
 
@@ -985,7 +1025,8 @@
   var panels = {
     share: $('tab-share'),
     ledger: $('tab-ledger'),
-    gps: $('tab-gps')
+    gps: $('tab-gps'),
+    settings: $('tab-settings')
   };
   var currentTab = 'share';
   function switchTab(name) {
@@ -993,7 +1034,7 @@
     currentTab = name;
     titleTapCount = 0;
     var pt = $('pageTitle');
-    if (pt) pt.textContent = (name === 'ledger') ? '📅 배달장부' : (name === 'gps' ? '🛵 운행 정보' : '🛵 콜다오');
+    if (pt) pt.textContent = (name === 'ledger') ? '📅 배달장부' : (name === 'gps' ? '🛵 운행 정보' : (name === 'settings' ? '⚙️ 설정' : '🛵 콜다오'));
     tabButtons.forEach(function (b) {
       var on = b.getAttribute('data-tab') === name;
       b.classList.toggle('active', on);
@@ -1008,11 +1049,12 @@
       }).catch(function () {});
     }
     if (name === 'ledger') { renderLedger(); refreshCloudIfStale(); }
+    if (name === 'settings') { refreshCloudIfStale(); }
   }
   tabButtons.forEach(function (b) {
     b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
   });
-  $('acctPill').addEventListener('click', function () { switchTab('ledger'); });
+  $('acctPill').addEventListener('click', function () { switchTab('settings'); });
 
   // ============ 개발자 진단 모드 (상단 툴바 제목 '🛵 콜다오' 5회 연속 탭) ============
   // 기본 화면에서는 디버그 아코디언 4개(화면 공유·OCR·기기·로그)를 숨기고,
@@ -2153,7 +2195,7 @@
       : '내 기기 저장';
     $('ledgerHint').textContent = cloud.signedIn
       ? '콜다오 계정과 이어져 있어요. 새 정산 건은 자동으로 계정에 저장돼요.'
-      : '지금은 내 기기에만 저장돼요. 로그인하면 안드로이드 콜다오와 장부가 이어져요.';
+      : '지금은 내 기기에만 저장돼요. 설정 탭에서 로그인하면 안드로이드 콜다오와 장부가 이어져요.';
 
     renderLedgerCalendar(byDate, monthAmount, monthCount);
 
@@ -2365,6 +2407,7 @@
       if (cloud.signedIn) log('☁️ 로그아웃됨 · 이제 이 기기에만 저장합니다', 'warn');
       cloud.signedIn = false; cloud.uid = null; cloud.email = null; cloud.days = {};
       cloud.status = 'signedout'; cloud.error = ''; cloud.syncing = false;
+      setAuthMode('login');
       updateAuthUI();
       renderLedger();
     }
@@ -2538,6 +2581,34 @@
     el.textContent = text || '';
     el.className = 'auth-msg' + (ok ? ' ok' : '');
   }
+  function setSignupMsg(text, ok) {
+    var el = $('signupMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'auth-msg' + (ok ? ' ok' : '');
+  }
+  function setAuthMode(mode) {
+    var signup = (mode === 'signup');
+    var loginBox = $('authModeLogin'), signupBox = $('authModeSignup');
+    if (!loginBox || !signupBox) return;
+    loginBox.hidden = signup;
+    signupBox.hidden = !signup;
+    setLoginMsg('', true);
+    setSignupMsg('', true);
+    if (signup) {
+      if (!$('signupEmail').value && $('loginEmail').value) $('signupEmail').value = $('loginEmail').value;
+      updatePwMatch();
+    }
+  }
+  function updatePwMatch() {
+    var el = $('signupPwMatch');
+    if (!el) return;
+    var pw = $('signupPassword').value || '';
+    var pw2 = $('signupPasswordConfirm').value || '';
+    if (!pw2) { el.textContent = ''; el.className = 'auth-check'; return; }
+    if (pw === pw2) { el.textContent = '✓ 비밀번호가 일치해요'; el.className = 'auth-check ok'; }
+    else { el.textContent = '✕ 비밀번호가 서로 달라요'; el.className = 'auth-check err'; }
+  }
 
   function fbAuthMessage(err) {
     var s = String((err && err.code) || '') + ' ' + String((err && err.message) || err || '');
@@ -2605,20 +2676,43 @@
     if (e.key === 'Enter') $('loginBtn').click();
   });
 
+  $('gotoSignupBtn').addEventListener('click', function () { setAuthMode('signup'); });
+  $('gotoLoginBtn').addEventListener('click', function () { setAuthMode('login'); });
+  $('signupPassword').addEventListener('input', updatePwMatch);
+  $('signupPasswordConfirm').addEventListener('input', updatePwMatch);
+  $('signupPasswordConfirm').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') $('signupBtn').click();
+  });
+
+  // 회원가입: ① 이메일 ② 비밀번호 + 비밀번호 확인 ③ 이용약관·개인정보 처리방침 동의(필수) ④ 동의하고 가입하기
   $('signupBtn').addEventListener('click', function () {
-    var email = ($('loginEmail').value || '').trim();
-    var pw = $('loginPassword').value || '';
-    if (!email || !pw) { setLoginMsg('이메일과 비밀번호를 모두 넣어 주세요', false); return; }
-    if (pw.length < 6) { setLoginMsg('비밀번호는 6자 이상이어야 해요', false); return; }
-    setLoginMsg('가입하는 중…', true);
+    var email = ($('signupEmail').value || '').trim();
+    var pw = $('signupPassword').value || '';
+    var pw2 = $('signupPasswordConfirm').value || '';
+    var at = email.indexOf('@');
+    if (!email || at < 1 || email.slice(at + 1).indexOf('.') < 1) {
+      setSignupMsg('이메일 주소를 확인해 주세요', false); $('signupEmail').focus(); return;
+    }
+    if (!pw) { setSignupMsg('비밀번호를 먼저 넣어 주세요', false); $('signupPassword').focus(); return; }
+    if (pw.length < 6) { setSignupMsg('비밀번호는 6자 이상으로 정해 주세요', false); $('signupPassword').focus(); return; }
+    if (!pw2) { setSignupMsg('비밀번호 확인을 한 번 더 넣어 주세요', false); $('signupPasswordConfirm').focus(); return; }
+    if (pw !== pw2) { setSignupMsg('비밀번호가 서로 달라요', false); $('signupPasswordConfirm').focus(); return; }
+    if (!$('signupTerms').checked) {
+      setSignupMsg('이용약관 및 개인정보 처리방침에 동의하셔야 가입할 수 있어요', false); return;
+    }
+    setSignupMsg('가입하는 중…', true);
     $('signupBtn').disabled = true;
     ensureFirebase().then(function (f) {
       return f.authMod.createUserWithEmailAndPassword(f.auth, email, pw);
     }).then(function () {
-      $('loginPassword').value = '';
-      setLoginMsg('가입 완료 · 바로 로그인됐어요', true);
+      $('signupPassword').value = '';
+      $('signupPasswordConfirm').value = '';
+      $('signupTerms').checked = false;
+      updatePwMatch();
+      setSignupMsg('가입 완료 · 바로 로그인됐어요', true);
+      toast('✅ 회원가입 완료 · 로그인됐어요');
     }).catch(function (err) {
-      setLoginMsg(fbAuthMessage(err), false);
+      setSignupMsg(fbAuthMessage(err), false);
     }).then(function () {
       $('signupBtn').disabled = false;
     });
@@ -2707,18 +2801,25 @@
   });
 
   $('ledgerClearBtn').addEventListener('click', function () {
-    if (!localEntries.length) {
+    var rideDayCount = Object.keys(localRideDays).length;
+    if (!localEntries.length && !rideDayCount) {
       toast('내 기기에만 저장된 기록이 없어요');
       log('이 기기에만 저장된 로컬 기록이 없습니다. (계정 장부는 Firestore에 있어요)', 'info');
       return;
     }
+    var parts = [];
+    if (localEntries.length) parts.push('기록 ' + localEntries.length + '건');
+    if (rideDayCount) parts.push('운행 시간 ' + rideDayCount + '일');
     if (window.confirm) {
-      if (!window.confirm('내 기기에만 저장된 기록 ' + localEntries.length + '건을 지울까요? (계정 장부는 그대로예요)')) return;
+      if (!window.confirm('내 기기에만 저장된 ' + parts.join(' · ') + '을 지울까요? (계정 장부는 그대로예요)')) return;
     }
     localEntries = [];
     saveLocal();
+    localRideDays = {};
+    saveLocalRideDays();
     renderLedger();
-    log('📱 이 기기 로컬 기록 전체 비움', 'warn');
+    updateHeroRideLine();
+    log('📱 이 기기 로컬 기록 전체 비움 · ' + parts.join(' · '), 'warn');
   });
 
   // ============================================================================
