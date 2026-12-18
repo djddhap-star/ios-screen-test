@@ -3448,7 +3448,8 @@
 
   $('ledgerClearBtn').addEventListener('click', function () {
     var rideDayCount = Object.keys(localRideDays).length;
-    if (!localEntries.length && !rideDayCount) {
+    var hasTrack = todayTrackMeters() > 0;
+    if (!localEntries.length && !rideDayCount && !hasTrack) {
       toast('내 기기에만 저장된 기록이 없어요');
       log('이 기기에만 저장된 로컬 기록이 없습니다. (계정 장부는 Firestore에 있어요)', 'info');
       return;
@@ -3456,6 +3457,7 @@
     var parts = [];
     if (localEntries.length) parts.push('기록 ' + localEntries.length + '건');
     if (rideDayCount) parts.push('운행 시간 ' + rideDayCount + '일');
+    if (hasTrack) parts.push('오늘 주행 거리');
     if (window.confirm) {
       if (!window.confirm('내 기기에만 저장된 ' + parts.join(' · ') + '을 지울까요? (계정 장부는 그대로예요)')) return;
     }
@@ -3463,6 +3465,7 @@
     saveLocal();
     localRideDays = {};
     saveLocalRideDays();
+    clearTrack();
     renderLedger();
     updateHeroRideLine();
     log('📱 이 기기 로컬 기록 전체 비움 · ' + parts.join(' · '), 'warn');
@@ -4019,6 +4022,16 @@
       var d = $('gpsMapDistance');
       if (d) d.textContent = distanceLabelToday();
     }
+  }
+  // 이 기기의 오늘 주행 거리·동선 비우기 (안드로이드 LocalWipe 의 TrackStore.clearToday 와 같은 자리)
+  function clearTrack() {
+    trackDay = dateKey();
+    trackMeters = 0;
+    trackLast = null;
+    trailPoints = [];
+    if (trail) trail.setPath([]);
+    try { localStorage.removeItem(TRACK_KEY); } catch (e) {}
+    updateGpsSummary();
   }
 
   // 카메라 알림 상수 — CameraStore / AppSettings 와 같은 값
@@ -5204,6 +5217,7 @@
     trackMeters: todayTrackMeters,
     distanceLabelToday: distanceLabelToday,
     trackAddPoint: trackAddPoint,
+    clearTrack: clearTrack,
     loadTrack: loadTrack,
     state: function () { return { cloud: cloud, local: localEntries, pending: pendingEntries, cameras: cameras.length, mapReady: !!map, myMarker: !!marker, naverAuthFailed: naverAuthFailed, mapCenter: (map && map.getCenter) ? map.getCenter().toString() : null, mapZoom: (map && map.getZoom) ? map.getZoom() : null }; }
   };
