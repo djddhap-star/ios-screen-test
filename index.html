@@ -190,21 +190,33 @@
   .badge.wait { background: var(--chip-cancel-bg); color: var(--cancel); }
   .badge.gray { background: var(--track); color: var(--ink-soft); }
   .badge.blue { background: #E7F2FE; color: var(--call); }
+  .badge.plat-label { display: inline-flex; align-items: center; gap: 3px; }
+  .badge.plat-label .plat-ic { width: 13px; height: 13px; vertical-align: 0; }
   .hint { color: var(--ink-soft); font-size: 11.5px; margin: 6px 0 0; line-height: 1.5; }
   .hint b { color: var(--ink); }
   .hint.center { text-align: center; }
   .empty-note { color: var(--ink-soft); font-size: 12px; text-align: center; padding: 12px 0; }
 
   /* ===== 플랫폼별 정산 칩 ===== */
+  /* 플랫폼 아이콘 — 안드로이드 콜다오의 ic_platform_*.png (배민커넥트 · 쿠팡이츠 배달파트너) */
+  .plat-ic {
+    flex: 0 0 auto; width: 16px; height: 16px; object-fit: contain;
+    display: inline-block; vertical-align: -3px;
+  }
+  .plat-label { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
   .platform-summary { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip {
-    font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 10px;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 700; padding: 5px 9px 5px 7px; border-radius: 10px;
     background: var(--surface-soft); border: 1px solid var(--track); color: var(--ink);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
   }
-  .platform-summary .chip:nth-child(1) { background: var(--brand-light); border-color: transparent; color: var(--brand-dark); }
-  .platform-summary .chip:nth-child(2) { background: #E7F2FE; border-color: transparent; color: var(--call); }
-  .platform-summary .chip:nth-child(3) { background: var(--track); border-color: transparent; color: var(--ink-soft); }
+  .chip .plat-ic { width: 18px; height: 18px; vertical-align: 0; }
+  .chip .plat-name { font-weight: 800; }
+  .chip .chip-val { font-weight: 700; }
+  .platform-summary .chip.chip-baemin { background: var(--brand-light); border-color: transparent; color: var(--brand-dark); }
+  .platform-summary .chip.chip-coupang { background: #E7F2FE; border-color: transparent; color: var(--call); }
+  .platform-summary .chip.chip-etc { background: var(--track); border-color: transparent; color: var(--ink-soft); padding-left: 9px; }
 
   /* ===== OCR · 감지 박스 ===== */
   .detect-box {
@@ -345,10 +357,12 @@
   /* ===== 배달장부 플랫폼 토글 (전체·배민·쿠팡·기타, v1.53) ===== */
   .ledger-platform { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 2px 0 8px; }
   button.lp-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
     font: inherit; font-size: 11.5px; font-weight: 700; height: 34px; min-height: 34px; padding: 0 2px;
     border: 1px solid var(--track); border-radius: 12px; background: var(--white); color: var(--ink-soft);
     cursor: pointer; touch-action: manipulation; white-space: nowrap;
   }
+  button.lp-btn .plat-ic { width: 15px; height: 15px; vertical-align: 0; }
   button.lp-btn.active { background: var(--brand-light); border-color: var(--brand); color: var(--brand-dark); }
 
   /* ===== 이번 달 운행내역 카드 (activity_ledger.xml ①) ===== */
@@ -384,6 +398,28 @@
   .day-income { font-family: var(--font-rider); font-size: 28px; line-height: 1.15; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
   .day-count { font-family: var(--font-rider); font-size: 15px; color: var(--ink-soft); }
   .day-count::after { content: "건"; }
+
+  /* ===== 오늘 수익 카드 · 플랫폼별 요약 (플랫폼별 정산과 같은 아이콘) ===== */
+  .day-platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 8px; }
+  .day-platforms:empty { display: none; }
+  .day-plat {
+    display: inline-flex; align-items: center; gap: 4px; min-width: 0;
+    font-size: 11px; font-weight: 700; color: var(--ink);
+    background: var(--surface-soft); border: 1px solid var(--track);
+    border-radius: 10px; padding: 4px 8px 4px 6px; line-height: 1.35;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .day-plat .plat-ic { width: 16px; height: 16px; vertical-align: 0; }
+  .day-plat .plat-name { font-weight: 800; }
+  .day-plat .day-plat-val { color: var(--ink-soft); font-weight: 700; }
+  .day-plat .day-plat-avg { color: var(--brand-dark); font-weight: 700; }
+  .day-plat.is-baemin { background: var(--brand-light); border-color: transparent; }
+  .day-plat.is-baemin .plat-name { color: var(--brand-dark); }
+  .day-plat.is-coupang { background: #E7F2FE; border-color: transparent; }
+  .day-plat.is-coupang .plat-name { color: var(--call); }
+  .day-plat.is-etc { background: var(--track); border-color: transparent; color: var(--ink-soft); }
+  .day-plat.is-zero { opacity: 0.6; }
+  .day-plat.is-zero .plat-name { color: var(--ink-soft); }
 
   /* ===== 배달장부 월간 달력 (activity_ledger.xml · LedgerDayAdapter 기준) ===== */
   .cal-head { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
@@ -655,7 +691,7 @@
       <div class="card">
         <h2>📊 플랫폼별 정산</h2>
         <div id="platformSummary" class="platform-summary"></div>
-        <p class="hint">오늘 기록을 배민 · 쿠팡 · 기타로 나눠 합산했어요.</p>
+        <p class="hint">오늘 기록을 배민커넥트 · 쿠팡이츠 배달파트너 · 기타로 나눠 합산했어요.</p>
       </div>
 
       <details class="acc debug-acc" id="shareDebug">
@@ -723,8 +759,8 @@
 
       <div class="ledger-platform" id="ledgerPlatformToggle" role="tablist" aria-label="배달장부 플랫폼">
         <button class="lp-btn active" type="button" data-platform="ALL" role="tab" aria-selected="true">전체</button>
-        <button class="lp-btn" type="button" data-platform="BAEMIN" role="tab" aria-selected="false">배민</button>
-        <button class="lp-btn" type="button" data-platform="COUPANG" role="tab" aria-selected="false">쿠팡</button>
+        <button class="lp-btn" type="button" data-platform="BAEMIN" role="tab" aria-selected="false"><img class="plat-ic" src="icons/ic_platform_baemin.png" alt="" aria-hidden="true"><span>배민</span></button>
+        <button class="lp-btn" type="button" data-platform="COUPANG" role="tab" aria-selected="false"><img class="plat-ic" src="icons/ic_platform_coupang.png" alt="" aria-hidden="true"><span>쿠팡</span></button>
         <button class="lp-btn" type="button" data-platform="ETC" role="tab" aria-selected="false">🛵 기타</button>
       </div>
 
@@ -751,6 +787,7 @@
           <span class="day-income" id="ledgerTodayAmount">0원</span>
           <span class="day-count" id="ledgerTodayCount">0</span>
         </div>
+        <div id="dayPlatforms" class="day-platforms" aria-label="플랫폼별 수익"></div>
         <div class="day-cols">
           <div class="day-col"><div class="dc-val" id="dayHourly">-</div><div class="dc-lab">시급</div></div>
           <div class="dc-div"></div>
@@ -785,8 +822,8 @@
         </div>
         <div class="platform-row">
           <select id="manualPlatform" class="platform-select" aria-label="플랫폼">
-            <option value="BAEMIN">배민</option>
-            <option value="COUPANG">쿠팡</option>
+            <option value="BAEMIN">배민커넥트</option>
+            <option value="COUPANG">쿠팡이츠 배달파트너</option>
             <option value="ETC">기타</option>
           </select>
         </div>
@@ -1013,6 +1050,49 @@
     var u = String(raw || '').toUpperCase();
     if (u === 'COUPANG' || u === 'ETC') return u;
     return 'BAEMIN';
+  }
+  // 요약 카드에 쓰는 플랫폼 이름 · 아이콘 (아이콘 파일은 repos/baemin-rate-tracker 에서 복사한 원본)
+  var PLATFORM_FULL = { BAEMIN: '배민커넥트', COUPANG: '쿠팡이츠 배달파트너', ETC: '기타' };
+  var PLATFORM_ICON = { BAEMIN: 'icons/ic_platform_baemin.png', COUPANG: 'icons/ic_platform_coupang.png' };
+  function platformFullLabel(p) {
+    return PLATFORM_FULL[normalizePlatform(p)] || PLATFORM_FULL.BAEMIN;
+  }
+  function platformIconEl(p) {
+    var src = PLATFORM_ICON[normalizePlatform(p)];
+    if (!src) return null;
+    var img = document.createElement('img');
+    img.className = 'plat-ic';
+    img.src = src;
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    return img;
+  }
+  // 아이콘 + 이름을 한 묶음으로 (플랫폼별 정산 칩 · 오늘 수익 카드 · 기록 뱃지 공용)
+  function appendPlatformName(el, p, full) {
+    var key = normalizePlatform(p);
+    if (!el.classList.contains('plat-label')) el.classList.add('plat-label');
+    var icon = platformIconEl(key);
+    if (icon) el.appendChild(icon);
+    var name = document.createElement('span');
+    name.className = 'plat-name';
+    name.textContent = full ? platformFullLabel(key) : platformLabel(key);
+    el.appendChild(name);
+    return name;
+  }
+  // 고른 날짜의 기록을 플랫폼별로 나눈 건수·금액 (미션·수익 추가는 플랫폼이 없는 돈이라 빠짐)
+  function dayPlatformTotals(entries) {
+    var out = {
+      BAEMIN: { count: 0, amount: 0 },
+      COUPANG: { count: 0, amount: 0 },
+      ETC: { count: 0, amount: 0 }
+    };
+    (entries || []).forEach(function (e) {
+      if (e.kind === 'MISSION' || e.kind === 'REVENUE') return;
+      var p = normalizePlatform(e.platform);
+      out[p].count += deliveryCountOf(e);
+      out[p].amount += Math.max(0, Number(e.amount) || 0);
+    });
+    return out;
   }
 
   // ============ 공통 로그 ============
@@ -2337,7 +2417,7 @@
         badge.textContent = '배달료';
       } else {
         badge.className = 'badge ' + (e.platform === 'COUPANG' ? 'ok' : (e.platform === 'ETC' ? 'gray' : 'blue')) + ' r-badge';
-        badge.textContent = platformLabel(e.platform);
+        appendPlatformName(badge, e.platform, false);
       }
       row.appendChild(badge);
 
@@ -2434,6 +2514,31 @@
     if (incomeLab) incomeLab.textContent = (sel === today) ? '오늘 수익' : '그날 수익';
     $('ledgerTodayCount').textContent = String(selDay.count);
     $('ledgerTodayAmount').textContent = fmtWon(selDay.amount);
+    // 오늘 수익 카드 — 플랫폼별 건수·금액(과 건당 평균)을 아이콘과 함께
+    var dayPlatEl = $('dayPlatforms');
+    if (dayPlatEl) {
+      dayPlatEl.textContent = '';
+      var dayP = dayPlatformTotals(selDay.entries);
+      var showP = ledgerPlatform === 'ALL' ? ['BAEMIN', 'COUPANG'] : [ledgerPlatform];
+      if (ledgerPlatform === 'ALL' && dayP.ETC.count > 0) showP.push('ETC');
+      showP.forEach(function (p) {
+        var stat = dayP[p] || { count: 0, amount: 0 };
+        var item = document.createElement('span');
+        item.className = 'day-plat is-' + p.toLowerCase() + (stat.count > 0 ? '' : ' is-zero');
+        appendPlatformName(item, p, true);
+        var val = document.createElement('span');
+        val.className = 'day-plat-val';
+        val.textContent = stat.count + '건 · ' + fmtWon(stat.amount);
+        item.appendChild(val);
+        if (stat.count > 0 && stat.amount > 0) {
+          var avg = document.createElement('span');
+          avg.className = 'day-plat-avg';
+          avg.textContent = '건당 ' + fmtWon(Math.round(stat.amount / stat.count));
+          item.appendChild(avg);
+        }
+        dayPlatEl.appendChild(item);
+      });
+    }
     var selRide = rideMsForDate(sel);
     $('dayHourly').textContent = fmtHourly(selDay.amount, selRide);
     $('dayPer').textContent = (selDay.count > 0 && selDay.amount > 0) ? fmtWon(Math.round(selDay.amount / selDay.count)) : '-';
@@ -2443,11 +2548,15 @@
     if (mtl) mtl.textContent = '📅 ' + prettyDateKo(sel) + (sel === today ? ' · 오늘' : '') + '에 추가';
 
     $('platformSummary').textContent = '';
-    [['BAEMIN', '배민'], ['COUPANG', '쿠팡'], ['ETC', '기타']].forEach(function (pair) {
-      var p = s.todayP[pair[0]];
+    ['BAEMIN', 'COUPANG', 'ETC'].forEach(function (pkey) {
+      var p = s.todayP[pkey];
       var chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.textContent = pair[1] + ' ' + p.count + '건 · ' + fmtWon(p.amount);
+      chip.className = 'chip chip-' + pkey.toLowerCase();
+      appendPlatformName(chip, pkey, true);
+      var val = document.createElement('span');
+      val.className = 'chip-val';
+      val.textContent = p.count + '건 · ' + fmtWon(p.amount);
+      chip.appendChild(val);
       $('platformSummary').appendChild(chip);
     });
 
@@ -2493,7 +2602,7 @@
     if (!isMission && !isRevenue) {
       var pbadge = document.createElement('span');
       pbadge.className = 'badge ' + (e.platform === 'COUPANG' ? 'ok' : (e.platform === 'ETC' ? 'gray' : 'blue'));
-      pbadge.textContent = platformLabel(e.platform);
+      appendPlatformName(pbadge, e.platform, false);
       top.appendChild(pbadge);
     }
 
