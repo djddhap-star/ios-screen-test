@@ -419,12 +419,8 @@
 
   /* ===== 운행 정보 지도 (전체 폭 + 위에 얹는 요약 카드) ===== */
   .map-stage { position: relative; margin: 0 -14px 6px; }
-  #map { height: clamp(360px, 56vh, 540px); width: 100%; background: #E9F3F2; overflow: hidden; }
-  .leaflet-container { background: #E9F3F2; font-family: var(--font-body); }
-  .leaflet-top.leaflet-left { top: 100px; }
-  .leaflet-bar { border-color: var(--track) !important; box-shadow: 0 2px 8px rgba(27, 43, 42, 0.12) !important; }
-  .leaflet-bar a { color: var(--ink) !important; }
-  .leaflet-popup-content-wrapper { border-radius: 14px !important; color: var(--ink); }
+  #map { position: relative; z-index: 0; height: clamp(360px, 56vh, 540px); width: 100%; background: #E9F3F2; overflow: hidden; }
+  .cam-info { font-family: var(--font-body); font-size: 12px; line-height: 1.5; color: var(--ink); padding: 2px 2px 1px; white-space: nowrap; }
   .map-top-card {
     position: absolute; left: 12px; right: 12px; top: 10px; z-index: 800;
     background: var(--white); border: 1px solid var(--track); border-radius: 20px;
@@ -742,7 +738,7 @@
           <button id="geoStopBtn" class="map-ctrl-btn" type="button" disabled>위치 끄기</button>
         </div>
       </div>
-      <div class="map-note">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+      <div class="map-note">지도 © <a href="https://map.naver.com" target="_blank" rel="noopener">NAVER</a></div>
       <p class="hint" id="mapNote">"내 위치 켜기"를 누르면 사파리가 위치 권한을 묻습니다. 허용하면 현재 위치(파란 점)와 속도(km/h), 콜다오 단속카메라(빨간 점)가 지도에 표시됩니다.</p>
 
       <div class="card" style="margin-top:10px">
@@ -914,7 +910,7 @@
     });
     if (name === 'gps') {
       ensureMap().then(function (map) {
-        if (map) setTimeout(function () { map.invalidateSize(); }, 60);
+        if (map && map.autoResize) setTimeout(function () { map.autoResize(); }, 60);
       }).catch(function () {});
     }
     if (name === 'ledger') { renderLedger(); refreshCloudIfStale(); }
@@ -2442,8 +2438,11 @@
   // 단속카메라 (Firestore cameras/catalog) + GPS 지도 + 접근 알림
   //   데이터 모양·알림 규칙은 안드로이드 콜다오 CameraCatalog · CameraStore v1.44~v1.46 과 같습니다.
   // ============================================================================
-  var LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-  var LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  // 네이버 지도 Web Dynamic Map v3 (NCP) — baemin-rate-tracker `local.properties` 의 `naver.map.client.id` 와 같은 Client ID.
+  //   NCP Maps v3 최신 규격은 `ncpKeyId` (구형 `ncpClientId` 를 대체). Client ID 는 웹에 노출되는 공개 식별자(도메인으로 제한).
+  var NAVER_MAP_CLIENT_ID = 'moexjgahpc';
+  var NAVER_MAPS_JS = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + encodeURIComponent(NAVER_MAP_CLIENT_ID);
+  var naverAuthFailed = false;
   var map = null;
   var mapPromise = null;
   var marker = null;
@@ -2471,7 +2470,8 @@
 
   var cameras = [];
   var camMeta = { loading: false, version: null, updatedAt: '', loadedAt: 0, error: '' };
-  var cameraLayer = null;
+  var cameraMarkers = [];
+  var camInfoWindow = null;
   var lastNear = [];
   var camAlert = {
     lastLat: 0, lastLon: 0, hasLast: false, moveStreak: 0,
@@ -2668,23 +2668,30 @@
   }
 
   function renderCameraMarkers() {
-    if (!map || typeof L === 'undefined') return;
-    if (cameraLayer) {
-      try { map.removeLayer(cameraLayer); } catch (e) {}
-      cameraLayer = null;
-    }
+    if (!map || typeof naver === 'undefined' || !naver.maps) return;
+    cameraMarkers.forEach(function (m) { try { m.setMap(null); } catch (e) {} });
+    cameraMarkers = [];
+    if (camInfoWindow) { try { camInfoWindow.close(); } catch (e) {} }
     if (!cameras.length) return;
-    cameraLayer = L.layerGroup().addTo(map);
+    if (!camInfoWindow) {
+      camInfoWindow = new naver.maps.InfoWindow({
+        content: '', maxWidth: 280, backgroundColor: '#FFFFFF', borderColor: '#E4EEED', borderWidth: 1
+      });
+    }
     cameras.forEach(function (cam) {
       var rear = cam.kind === '후면';
-      var icon = L.divIcon({
-        className: '',
-        html: '<div class="cam-pin' + (rear ? '' : ' other') + '">' + escHtml((cam.kind || '미').charAt(0)) + '</div>',
-        iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -12]
+      var html = '<div class="cam-pin' + (rear ? '' : ' other') + '">' + escHtml((cam.kind || '미').charAt(0)) + '</div>';
+      var m = new naver.maps.Marker({
+        position: new naver.maps.LatLng(cam.lat, cam.lon),
+        map: map,
+        icon: { content: html, size: new naver.maps.Size(20, 20), anchor: new naver.maps.Point(10, 10) },
+        title: (cam.id || '') + ' ' + (cam.road || '')
       });
-      var m = L.marker([cam.lat, cam.lon], { icon: icon, title: (cam.id || '') + ' ' + (cam.road || '') });
-      m.bindPopup(camPopupHtml(cam));
-      cameraLayer.addLayer(m);
+      naver.maps.Event.addListener(m, 'click', function () {
+        camInfoWindow.setContent('<div class="cam-info">' + camPopupHtml(cam) + '</div>');
+        camInfoWindow.open(map, m);
+      });
+      cameraMarkers.push(m);
     });
   }
 
@@ -2852,35 +2859,47 @@
     }
   }
 
-  function ensureLeafletCss() {
-    if (document.querySelector('link[data-leaflet]')) return;
-    var link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = LEAFLET_CSS;
-    link.setAttribute('data-leaflet', '1');
-    document.head.appendChild(link);
-  }
+  // 네이버 지도 인증 실패 전역 콜백 (공식 문서: window.navermap_authFailure)
+  window.navermap_authFailure = function () {
+    naverAuthFailed = true;
+    log('[지도] 네이버 지도 인증 실패(navermap_authFailure) — NCP 콜솔 Web 서비스 URL · Web Dynamic Map 사용 설정 · ncpKeyId 확인 필요', 'err');
+    var note = $('mapNote');
+    if (note) note.textContent = '네이버 지도 인증에 실패했어요. (NCP 콘솔 Web 서비스 URL·Web Dynamic Map 설정 확인)';
+  };
 
   function ensureMap() {
     if (map) return Promise.resolve(map);
     if (mapPromise) return mapPromise;
-    ensureLeafletCss();
-    log('[GPS] Leaflet 로드 시작 (CDN)');
-    mapPromise = loadScript(LEAFLET_JS).then(function () {
-      if (typeof L === 'undefined') throw new Error('Leaflet 전역 객체 없음');
-      map = L.map('map', { zoomControl: true, attributionControl: true }).setView([36.6424, 127.4890], 13);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors'
-      }).addTo(map);
-      trail = L.polyline([], { color: '#2AC1BC', weight: 4, opacity: 0.75 }).addTo(map);
-      log('[GPS] 지도 초기화 완료', 'ok');
+    log('[GPS] 네이버 지도 Web Dynamic Map v3 로드 시작 (ncpKeyId · ' + NAVER_MAP_CLIENT_ID.slice(0, 4) + '…)');
+    mapPromise = loadScript(NAVER_MAPS_JS).then(function () {
+      if (typeof naver === 'undefined' || !naver.maps || !naver.maps.Map) {
+        throw new Error(naverAuthFailed ? '네이버 지도 인증 실패 (navermap_authFailure)' : 'naver.maps 전역 객체 없음');
+      }
+      if (naverAuthFailed) throw new Error('네이버 지도 인증 실패 (navermap_authFailure)');
+      map = new naver.maps.Map('map', {
+        center: new naver.maps.LatLng(36.6424, 127.4890),
+        zoom: 13,
+        zoomControl: true,
+        zoomControlOptions: { position: naver.maps.Position.RIGHT_CENTER, style: naver.maps.ZoomControlStyle.SMALL },
+        scaleControl: false,
+        mapDataControl: false
+      });
+      trail = new naver.maps.Polyline({
+        map: map,
+        path: [],
+        strokeColor: '#2AC1BC',
+        strokeWeight: 4,
+        strokeOpacity: 0.75,
+        strokeLineCap: 'round',
+        strokeLineJoin: 'round'
+      });
+      log('[GPS] 네이버 지도 초기화 완료 · zoom ' + map.getZoom() + ' · center ' + map.getCenter().toString(), 'ok');
       renderCameraMarkers();
       return map;
     }).catch(function (err) {
       mapPromise = null;
-      log('[GPS] 지도 로드 실패: ' + (err && err.message ? err.message : String(err)), 'err');
-      $('mapNote').textContent = '지도를 불러오지 못했습니다 (네트워크/차단 확인).';
+      log('[GPS] 네이버 지도 로드 실패: ' + (err && err.message ? err.message : String(err)), 'err');
+      $('mapNote').textContent = '네이버 지도를 불러오지 못했습니다 · ' + (err && err.message ? err.message : String(err));
       throw err;
     });
     return mapPromise;
@@ -2947,30 +2966,37 @@
       lastGeoLon = c.longitude;
       lastGeoAt = pos.timestamp || nowMs;
 
-      if (map) {
-        var latlng = [c.latitude, c.longitude];
+      if (map && typeof naver !== 'undefined' && naver.maps) {
+        var latlng = new naver.maps.LatLng(c.latitude, c.longitude);
         if (!marker) {
-          marker = L.marker(latlng, {
-            icon: L.divIcon({ className: '', html: '<div class="gps-dot"></div>', iconSize: [22, 22], iconAnchor: [11, 11] })
-          }).addTo(map);
+          marker = new naver.maps.Marker({
+            position: latlng,
+            map: map,
+            icon: { content: '<div class="gps-dot"></div>', size: new naver.maps.Size(22, 22), anchor: new naver.maps.Point(11, 11) },
+            zIndex: 100
+          });
         } else {
-          marker.setLatLng(latlng);
+          marker.setPosition(latlng);
         }
         if (accuracyM != null) {
           if (!accuracyCircle) {
-            accuracyCircle = L.circle(latlng, { radius: accuracyM, color: '#3b82f6', weight: 1, fillColor: '#3b82f6', fillOpacity: 0.15 }).addTo(map);
+            accuracyCircle = new naver.maps.Circle({
+              map: map, center: latlng, radius: accuracyM,
+              strokeColor: '#3b82f6', strokeOpacity: 1, strokeWeight: 1,
+              fillColor: '#3b82f6', fillOpacity: 0.15, clickable: false
+            });
           } else {
-            accuracyCircle.setLatLng(latlng);
+            accuracyCircle.setCenter(latlng);
             accuracyCircle.setRadius(accuracyM);
           }
         }
         trailPoints.push(latlng);
         if (trailPoints.length > 500) trailPoints.shift();
-        if (trail) trail.setLatLngs(trailPoints);
+        if (trail) trail.setPath(trailPoints.slice());
 
         if (firstFix) {
           firstFix = false;
-          map.setView(latlng, 16);
+          map.morph(latlng, 16);
           renderCameraMarkers();
         } else {
           map.panTo(latlng);
@@ -3015,9 +3041,9 @@
   $('camFitBtn').addEventListener('click', function () {
     if (!cameras.length) { toast('카메라 데이터를 먼저 불러와 주세요', 1800); return; }
     ensureMap().then(function (m) {
-      if (!m || typeof L === 'undefined') return;
-      var bounds = L.latLngBounds(cameras.map(function (c) { return [c.lat, c.lon]; }));
-      m.fitBounds(bounds, { padding: [24, 24] });
+      if (!m || typeof naver === 'undefined' || !naver.maps) return;
+      var pts = cameras.map(function (c) { return new naver.maps.LatLng(c.lat, c.lon); });
+      m.fitBounds(pts, { top: 120, right: 40, bottom: 70, left: 40 });
     }).catch(function () {});
   });
 
@@ -3040,7 +3066,7 @@
     parseCatalogDoc: parseCatalogDoc,
     cameraDecide: cameraDecide,
     compactText: compactText,
-    state: function () { return { cloud: cloud, local: localEntries, pending: pendingEntries, cameras: cameras.length }; }
+    state: function () { return { cloud: cloud, local: localEntries, pending: pendingEntries, cameras: cameras.length, mapReady: !!map, cameraMarkers: cameraMarkers.length, naverAuthFailed: naverAuthFailed, mapCenter: (map && map.getCenter) ? map.getCenter().toString() : null, mapZoom: (map && map.getZoom) ? map.getZoom() : null }; }
   };
 
   ensureFirebase().catch(function () {});
