@@ -3993,6 +3993,8 @@
     return '오늘 · ' + (todayTrackMeters() / 1000).toFixed(1) + 'km';
   }
   function trackAddPoint(lat, lon, at) {
+    // 안드로이드 TrackRecorder 와 같음: 운행 중일 때만 오늘 궤적(동선·거리)에 쌓습니다.
+    if (!rideSession.active) return;
     at = Number(at) || Date.now();
     var day = dateKey(new Date(at));
     if (trackDay !== day) {
@@ -4465,10 +4467,12 @@
 
         if (map && typeof naver !== 'undefined' && naver.maps) {
           placeMyMarker(c.latitude, c.longitude, accuracyM);
-          var latlng = new naver.maps.LatLng(c.latitude, c.longitude);
-          trailPoints.push(latlng);
-          if (trailPoints.length > 500) trailPoints.shift();
-          if (trail) trail.setPath(trailPoints.slice());
+          if (rideSession.active) {
+            var latlng = new naver.maps.LatLng(c.latitude, c.longitude);
+            trailPoints.push(latlng);
+            if (trailPoints.length > 500) trailPoints.shift();
+            if (trail) trail.setPath(trailPoints.slice());
+          }
 
           if (firstFix) {
             firstFix = false;
