@@ -603,7 +603,7 @@
       <div class="card">
         <h2>📊 플랫폼별 정산</h2>
         <div id="platformSummary" class="platform-summary"></div>
-        <p class="hint">전체 기록을 배민 · 쿠팡 · 기타로 나눠 합산했어요.</p>
+        <p class="hint">오늘 기록을 배민 · 쿠팡 · 기타로 나눠 합산했어요.</p>
       </div>
 
       <details class="acc debug-acc" id="shareDebug">
@@ -1549,6 +1549,11 @@
         BAEMIN: { count: 0, amount: 0 },
         COUPANG: { count: 0, amount: 0 },
         ETC: { count: 0, amount: 0 }
+      },
+      todayP: {
+        BAEMIN: { count: 0, amount: 0 },
+        COUPANG: { count: 0, amount: 0 },
+        ETC: { count: 0, amount: 0 }
       }
     };
     allEntries().forEach(function (e) {
@@ -1557,7 +1562,10 @@
       s.allCount += c; s.allAmount += a;
       var pk = normalizePlatform(e.platform);
       s.p[pk].count += c; s.p[pk].amount += a;
-      if (e.date === today) { s.todayCount += c; s.todayAmount += a; }
+      if (e.date === today) {
+        s.todayCount += c; s.todayAmount += a;
+        s.todayP[pk].count += c; s.todayP[pk].amount += a;
+      }
     });
     return s;
   }
@@ -2162,7 +2170,7 @@
 
     $('platformSummary').textContent = '';
     [['BAEMIN', '배민'], ['COUPANG', '쿠팡'], ['ETC', '기타']].forEach(function (pair) {
-      var p = s.p[pair[0]];
+      var p = s.todayP[pair[0]];
       var chip = document.createElement('span');
       chip.className = 'chip';
       chip.textContent = pair[1] + ' ' + p.count + '건 · ' + fmtWon(p.amount);
