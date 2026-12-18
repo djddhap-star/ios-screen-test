@@ -671,7 +671,7 @@
           <span id="recentRidesSub" class="recent-rides-sub"></span>
         </div>
         <div id="recentRidesList" class="recent-list"></div>
-        <div id="recentRidesEmpty" class="recent-empty">아직 최근 운행 기록이 없어요.</div>
+        <div id="recentRidesEmpty" class="recent-empty">아직 오늘 운행 기록이 없어요.</div>
       </div>
     </section>
 
@@ -2219,7 +2219,7 @@
 
   // ============================================================================
   // 홈 탭 '최근 운행 기록' 카드
-  //   오늘 날짜(오늘 기록이 없으면 가장 최근 날짜)의 정산 기록을 최신순 최대 5건 표시합니다.
+  //   오늘 날짜의 정산 기록만 최신순 최대 5건 표시합니다. 오늘 기록이 없으면 0건 안내만 보여 줍니다.
   //   renderLedger() 가 장부를 그릴 때마다 함께 갱신합니다.
   // ============================================================================
   var RECENT_RIDES_LIMIT = 5;
@@ -2237,24 +2237,12 @@
     if (!listEl || !emptyEl) return;
     var entries = allEntries();
     var today = dateKey();
-    var date = today;
     var rows = entries.filter(function (e) { return String(e.date || '') === today; });
-    if (!rows.length) {
-      // 오늘 기록이 없으면 가장 최근 날짜의 기록을 보여 줍니다.
-      var latest = '';
-      entries.forEach(function (e) {
-        var d = String(e.date || '');
-        if (d && d > latest) latest = d;
-      });
-      if (latest) {
-        date = latest;
-        rows = entries.filter(function (e) { return String(e.date || '') === latest; });
-      }
-    }
     rows.sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
     rows = rows.slice(0, RECENT_RIDES_LIMIT);
     listEl.textContent = '';
-    if (subEl) subEl.textContent = rows.length ? ((date === today ? '오늘' : prettyDateKo(date)) + ' · ' + rows.length + '건') : '';
+    if (subEl) subEl.textContent = '오늘 · ' + rows.length + '건';
+    if (!rows.length) emptyEl.textContent = '아직 오늘 운행 기록이 없어요.';
     emptyEl.style.display = rows.length ? 'none' : '';
     listEl.style.display = rows.length ? '' : 'none';
     if (!rows.length) return;
